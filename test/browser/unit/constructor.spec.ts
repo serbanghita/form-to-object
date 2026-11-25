@@ -89,7 +89,8 @@ test.describe('constructor', () => {
         }
       });
 
-      expect(message).toContain('The <form> is either not a valid DOM element or the browser is very old.');
+      // An object that only looks like a node is not a DOM node.
+      expect(message).toContain('The <form> DOM element could not be found.');
     });
 
     test('invalid CSS selector syntax should throw standard form not found error', async ({ page }) => {

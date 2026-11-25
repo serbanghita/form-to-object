@@ -67,6 +67,10 @@ const cases: ConformanceCase[] = [
       <input type="hidden" name="fourth" value="4">
     </form>`,
   },
+  {
+    title: 'field named nodeType (shadows the form property)',
+    html: '<form id="f"><input name="nodeType" value="1"></form>',
+  },
 ];
 
 test.describe('conformance with FormData', () => {

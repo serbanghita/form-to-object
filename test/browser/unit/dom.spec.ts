@@ -84,6 +84,34 @@ test.describe('dom', () => {
       expect(value4).toBe(false);
       expect(value5).toBe(false);
     });
+
+    test('returns true for a form with a field named nodeType', async ({ page }) => {
+      const value = await page.evaluate(() => {
+        const $form = document.createElement('form');
+        // A field named "nodeType" replaces the form's own nodeType property.
+        $form.innerHTML = '<input name="nodeType" value="1">';
+        return __fto.isDomElementNode($form);
+      });
+
+      expect(value).toBe(true);
+    });
+
+    test('returns true for a form element taken from an iframe', async ({ page }) => {
+      await page.evaluate(() => new Promise<void>((resolve) => {
+        const iframe = document.createElement('iframe');
+        iframe.onload = () => resolve();
+        iframe.srcdoc = '<form id="inner"><input name="a" value="1"></form>';
+        document.body.appendChild(iframe);
+      }));
+
+      const value = await page.evaluate(() => {
+        const iframe = document.querySelector('iframe') as HTMLIFrameElement;
+        const $form = iframe.contentDocument!.getElementById('inner') as HTMLFormElement;
+        return __fto.isDomElementNode($form);
+      });
+
+      expect(value).toBe(true);
+    });
   });
 
   test.describe('isUploadForm', () => {

@@ -24,13 +24,25 @@ export function getAllFormElementsAsArray($form: HTMLFormElement): HTMLFormField
 }
 
 /**
- * Check to see if the object is an HTML node.
+ * Check to see if the object is an HTML element node.
+ *
+ * `nodeType` is read through the Node.prototype accessor, not as a property of the node:
+ * a form field named "nodeType" replaces the form's own `nodeType` property.
+ * The accessor throws for anything that is not a real DOM node, including look-alike objects.
  *
  * @param {HTMLFormElement | HTMLElement} node
  * @returns {boolean}
  */
 export function isDomElementNode(node: HTMLElement | null): node is HTMLFormElement {
-  return (node !== null && typeof node === 'object' && 'nodeType' in node && node.nodeType === 1);
+  if (node === null || typeof node !== 'object') {
+    return false;
+  }
+  try {
+    const nodeTypeGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType')?.get;
+    return nodeTypeGetter !== undefined && nodeTypeGetter.call(node) === 1;
+  } catch {
+    return false;
+  }
 }
 
 export function isUploadForm($form: HTMLFormElement): boolean {
