@@ -52,6 +52,23 @@ test.describe('dom', () => {
       expect(names).toEqual(['a', 'b', 'c']);
     });
 
+    test('includes button elements', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = `
+          <form id="f"><input name="a" value="1"><button name="b" value="2">Go</button></form>
+          <div id="d"><input name="c" value="3"><button name="e" value="4">Go</button></div>
+        `;
+        const $form = document.getElementById('f') as HTMLFormElement;
+        const $container = document.getElementById('d') as unknown as HTMLFormElement;
+        return [
+          __fto.getAllFormElementsAsArray($form).map((el) => el.name),
+          __fto.getAllFormElementsAsArray($container).map((el) => el.name),
+        ];
+      });
+
+      expect(names).toEqual([['a', 'b'], ['c', 'e']]);
+    });
+
     test('a field named "elements" does not break collection', async ({ page }) => {
       const names = await page.evaluate(() => {
         document.body.innerHTML = '<form id="f"><input name="elements" value="1"><input name="b" value="2"></form>';

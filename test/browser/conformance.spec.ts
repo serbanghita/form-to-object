@@ -123,6 +123,15 @@ const cases: ConformanceCase[] = [
     title: 'submit input without a submitter',
     html: '<form id="f"><input name="a" value="1"><input type="submit" name="sub" value="Send"></form>',
   },
+  {
+    title: 'button elements without a submitter (submit, button, reset)',
+    html: `<form id="f">
+      <input name="a" value="1">
+      <button name="s" value="go">Go</button>
+      <button type="button" name="x" value="v">X</button>
+      <button type="reset" name="y" value="w">Y</button>
+    </form>`,
+  },
 ];
 
 test.describe('conformance with FormData', () => {

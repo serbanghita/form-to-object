@@ -103,4 +103,54 @@ test.describe('submit', () => {
             expect(await convert(page, '#f', { includeSubmitButton: true, includeEmptyValuedElements: true })).toEqual({ a: '1', sub: 'Send' });
         });
     });
+
+    test.describe('button element', () => {
+        test('submit button with a value is included with includeSubmitButton', async ({ page }) => {
+            await mountForm(page, '<form id="f"><button name="b" value="go">Go</button></form>');
+
+            expect(await convert(page, '#f', { includeSubmitButton: true })).toEqual({ b: 'go' });
+        });
+
+        test('submit button is not included by default', async ({ page }) => {
+            await mountForm(page, '<form id="f"><input name="a" value="1"><button name="b" value="go">Go</button></form>');
+
+            expect(await convert(page, '#f')).toEqual({ a: '1' });
+        });
+
+        test('submit button without a value falls back to its text with includeSubmitButton', async ({ page }) => {
+            await mountForm(page, '<form id="f"><button name="b">Go</button></form>');
+
+            expect(await convert(page, '#f', { includeSubmitButton: true })).toEqual({ b: 'Go' });
+        });
+
+        test('button with an explicit type submit is included with includeSubmitButton', async ({ page }) => {
+            await mountForm(page, '<form id="f"><button type="submit" name="b" value="go">Go</button></form>');
+
+            expect(await convert(page, '#f', { includeSubmitButton: true })).toEqual({ b: 'go' });
+        });
+
+        test('button type button and reset are never included', async ({ page }) => {
+            await mountForm(page, `
+              <form id="f">
+                <input name="a" value="1">
+                <button type="button" name="x" value="v">X</button>
+                <button type="reset" name="y" value="w">Y</button>
+              </form>
+            `);
+
+            expect(await convert(page, '#f', { includeSubmitButton: true, includeEmptyValuedElements: true })).toEqual({ a: '1' });
+        });
+
+        test('submit button is not included as an empty string with includeEmptyValuedElements', async ({ page }) => {
+            await mountForm(page, '<form id="f"><input name="a" value="1"><button name="b" value="go">Go</button></form>');
+
+            expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ a: '1' });
+        });
+
+        test('button type button is not included as an empty string with includeEmptyValuedElements', async ({ page }) => {
+            await mountForm(page, '<form id="f"><input name="a" value="1"><button type="button" name="x">X</button></form>');
+
+            expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ a: '1' });
+        });
+    });
 });

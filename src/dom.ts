@@ -1,6 +1,6 @@
 import {HTMLFormField} from "./types";
 
-const FIELD_TAG_NAMES = ['input', 'textarea', 'select'];
+const FIELD_TAG_NAMES = ['input', 'textarea', 'select', 'button'];
 const FIELD_SELECTOR = FIELD_TAG_NAMES.join(', ');
 
 /**
@@ -27,7 +27,7 @@ export function getAllFormElementsAsArray($form: HTMLFormElement): HTMLFormField
     return Array.prototype.slice.call(Element.prototype.querySelectorAll.call($form, FIELD_SELECTOR));
   }
 
-  // `elements` also lists button, fieldset, object and output: keep the field tags only.
+  // `elements` also lists fieldset, object and output: keep the field tags only.
   return Array.prototype.filter.call(controls, (control: Element) => {
     return FIELD_TAG_NAMES.indexOf(control.localName) !== -1;
   });
