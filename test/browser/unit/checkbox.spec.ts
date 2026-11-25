@@ -1,4 +1,4 @@
-import { test, expect, mountForm } from '../helpers';
+import { test, expect, mountForm, convert } from '../helpers';
 
 
 test.describe('checkbox', () => {
@@ -176,6 +176,42 @@ test.describe('checkbox', () => {
 
     expect(result).toEqual({});
   });
+
+  // A hidden input and a checkbox sharing a name: the idiom used to submit a value for an unchecked box.
+  // The two test.fail() cases are fixed by the repeated-names rule of the field-names-and-v4-release plan,
+  // which removes the markers.
+  test.describe('hidden input and checkbox sharing a name', () => {
+    test.fail('hidden then checked checkbox returns both values', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input type="hidden" name="agree" value="0">
+          <input type="checkbox" name="agree" value="1" checked>
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ agree: ['0', '1'] });
+    });
+
+    test.fail('checked checkbox then hidden returns both values', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input type="checkbox" name="agree" value="1" checked>
+          <input type="hidden" name="agree" value="0">
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ agree: ['1', '0'] });
+    });
+
+    test('hidden then unchecked checkbox returns the hidden value', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input type="hidden" name="agree" value="0">
+          <input type="checkbox" name="agree" value="1">
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ agree: '0' });
+    });
+  });
 });
-
-
