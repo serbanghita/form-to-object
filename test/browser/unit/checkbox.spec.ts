@@ -1,0 +1,181 @@
+import { test, expect, mountForm } from '../helpers';
+
+
+test.describe('checkbox', () => {
+  test.beforeEach(async ({ page }) => {
+    await mountForm(page, '');
+  });
+
+  test('unchecked checkboxes, should return {}', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+          <input type="checkbox" name="single" value="single" />
+          <input type="checkbox" name="many[]" value="many 0" />
+          <input type="checkbox" name="many[]" value="many 1" />
+          <input type="checkbox" name="more[first]" value="more first" />
+          <input type="checkbox" name="more[second]" value="more second" />
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({});
+  });
+
+  test('a single checkbox without value attribute, should return the default value "on" as a string.', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+            <input type="checkbox" name="terms" checked/>
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      terms: "on"
+    });
+  });
+
+  test('two checkboxes with the same name and different values should return the checked element value as an array', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+            <input type="checkbox" name="checkbox" value="first" checked/>
+            <input type="checkbox" name="checkbox" value="second"/>
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      checkbox: ["first"]
+    });
+  });
+
+  test('two checkboxes with the same name and different values, both checked, should return value as an array', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+            <input type="checkbox" name="checkbox" value="first" checked/>
+            <input type="checkbox" name="checkbox" value="second" checked/>
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      checkbox: ["first", "second"]
+    });
+  });
+
+  test('two checkboxes with the same name a.b and different values, both checked, should return value as an array', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+            <input type="checkbox" name="a.b" value="first" checked/>
+            <input type="checkbox" name="a.b" value="second" checked/>
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      'a': {
+        'b': ["first", "second"]
+      }
+    });
+  });
+
+  test('checkboxes named checkbox[] should return an array of values, by default', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+          <input type="checkbox" name="checkbox[]" value="first" checked />
+          <input type="checkbox" name="checkbox[]" value="second" checked />
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      checkbox: ["first", "second"]
+    });
+  });
+
+  test('checkboxes named checkbox[] should return an array of values, when checkBoxNameWithEmptyBracketsReturnsArray = false', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+          <input type="checkbox" name="checkbox[]" value="first" checked />
+          <input type="checkbox" name="checkbox[]" value="second" checked />
+      `;
+
+      const formToObject = new __fto.FormToObject($form, { checkBoxNameWithEmptyBracketsReturnsArray: false });
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      checkbox: {0: "first", 1: "second" }
+    });
+  });
+
+  test('checkboxes named checkbox[a] and checkbox[b] return an object', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+          <input type="checkbox" name="checkbox[a]" value="a" checked />
+          <input type="checkbox" name="checkbox[b]" value="b" checked />
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      checkbox: {"a": "a", "b": "b" }
+    });
+  });
+
+  test('checkboxes named checkbox.a and checkbox.b return an object', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+          <input type="checkbox" name="checkbox.a" value="a" checked />
+          <input type="checkbox" name="checkbox.b" value="b" checked />
+      `;
+
+      const formToObject = new __fto.FormToObject($form);
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({
+      checkbox: {"a": "a", "b": "b" }
+    });
+  });
+
+  test('checked checkbox with empty value returns {} - empty checkbox values are skipped', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.innerHTML = `
+          <input type="checkbox" name="agree" value="" checked />
+      `;
+
+      // Even with includeEmptyValuedElements, checkbox with empty value returns {}
+      // because processSingleLevelNode returns early for empty checkbox values
+      const formToObject = new __fto.FormToObject($form, { includeEmptyValuedElements: true });
+      return formToObject.convertToObj();
+    });
+
+    expect(result).toEqual({});
+  });
+});
+
+
