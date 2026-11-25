@@ -48,7 +48,6 @@ export class FormToObject {
      * By default, we don't include key:value pair from disabled fields.
      */
     includeDisabledFields: false,
-    w3cSuccessfulControlsOnly: false,
     /**
      * In case of a multiple select, e.g. <select name="multiple[]" multiple>
      * If true, we're going to mimic PHP POST payload behaviour,
@@ -70,8 +69,7 @@ export class FormToObject {
      * ```
      */
     selectNameWithEmptyBracketsReturnsArray: true,
-    checkBoxNameWithEmptyBracketsReturnsArray: true,
-    debug: true
+    checkBoxNameWithEmptyBracketsReturnsArray: true
   };
 
   constructor(selector: string | HTMLFormElement, options?: IFormToObjectOptions) {
