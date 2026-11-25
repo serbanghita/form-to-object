@@ -161,20 +161,37 @@ test.describe('checkbox', () => {
     });
   });
 
-  test('checked checkbox with empty value returns {} - empty checkbox values are skipped', async ({ page }) => {
+  // Requirement change (4.0.0): includeEmptyValuedElements is honoured for a checked checkbox with an empty value.
+  test('checked checkbox with empty value returns "" with includeEmptyValuedElements', async ({ page }) => {
     const result = await page.evaluate(() => {
       const $form = document.createElement('form');
       $form.innerHTML = `
           <input type="checkbox" name="agree" value="" checked />
       `;
 
-      // Even with includeEmptyValuedElements, checkbox with empty value returns {}
-      // because processSingleLevelNode returns early for empty checkbox values
       const formToObject = new __fto.FormToObject($form, { includeEmptyValuedElements: true });
       return formToObject.convertToObj();
     });
 
-    expect(result).toEqual({});
+    expect(result).toEqual({ agree: '' });
+  });
+
+  test('checked checkbox with empty value returns {} by default', async ({ page }) => {
+    await mountForm(page, '<form id="f"><input type="checkbox" name="agree" value="" checked></form>');
+
+    expect(await convert(page, '#f')).toEqual({});
+  });
+
+  test('unchecked checkbox is not included with includeEmptyValuedElements', async ({ page }) => {
+    await mountForm(page, `
+      <form id="f">
+        <input type="checkbox" name="plain" value="1">
+        <input type="checkbox" name="list[]" value="2">
+        <input type="checkbox" name="nested[key]" value="3">
+      </form>
+    `);
+
+    expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({});
   });
 
   // A hidden input and a checkbox sharing a name: the idiom used to submit a value for an unchecked box.

@@ -93,15 +93,27 @@ test.describe('radio', () => {
   });
 
   test.describe('radio with empty value', () => {
-    test('checked radio with empty value returns {} - empty radio values are skipped', async ({ page }) => {
+    // Requirement change (4.0.0): includeEmptyValuedElements is honoured for a checked radio with an empty value.
+    test('checked radio with empty value returns "" with includeEmptyValuedElements', async ({ page }) => {
       const result = await page.evaluate(() => {
         const $form = document.createElement('form');
         $form.innerHTML = `
           <input type="radio" name="choice" value="" checked />
         `;
-        // Even with includeEmptyValuedElements, radio with empty value returns {}
-        // because processSingleLevelNode returns early for empty radio values
         const formToObject = new __fto.FormToObject($form, { includeEmptyValuedElements: true });
+        return formToObject.convertToObj();
+      });
+
+      expect(result).toEqual({ choice: '' });
+    });
+
+    test('checked radio with empty value returns {} by default', async ({ page }) => {
+      const result = await page.evaluate(() => {
+        const $form = document.createElement('form');
+        $form.innerHTML = `
+          <input type="radio" name="choice" value="" checked />
+        `;
+        const formToObject = new __fto.FormToObject($form);
         return formToObject.convertToObj();
       });
 

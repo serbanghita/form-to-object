@@ -184,6 +184,21 @@ const cases: ConformanceCase[] = [
     // FormData has no entry for it; with includeEmptyValuedElements the library returns { s: "" }.
     options: {},
   },
+  {
+    title: 'checked checkbox and checked radio with an empty value',
+    html: `<form id="f">
+      <input type="checkbox" name="c" value="" checked>
+      <input type="radio" name="r" value="" checked>
+    </form>`,
+  },
+  {
+    title: 'unchecked checkbox and unchecked radio',
+    html: `<form id="f">
+      <input name="a" value="1">
+      <input type="checkbox" name="c" value="x">
+      <input type="radio" name="r" value="y">
+    </form>`,
+  },
 ];
 
 test.describe('conformance with FormData', () => {

@@ -151,12 +151,12 @@ export class FormToObject {
 
       // Skip the element if the 'name' attribute is empty.
       // Skip the 'disabled' elements, including the ones disabled by an ancestor <fieldset disabled>.
-      // Skip the non-selected radio elements.
+      // Skip the non-selected radio and checkbox elements.
       if (
         !$domNode.name ||
         $domNode.name === '' ||
         (isDisabled($domNode) && !this.settings.includeDisabledFields) ||
-        (isRadio($domNode) && !isChecked($domNode as HTMLInputElement))
+        ((isRadio($domNode) || isCheckbox($domNode)) && !isChecked($domNode as HTMLInputElement))
       ) {
         continue;
       }
@@ -176,7 +176,9 @@ export class FormToObject {
       const domNodeValue = this.getNodeValues($domNode);
 
       // Exclude empty valued nodes if the settings allow it.
-      if (domNodeValue === false && !this.settings.includeEmptyValuedElements) {
+      // A handler returns `false` for "no value"; a checked radio or checkbox with value=""
+      // returns the empty string. Both are empty values.
+      if ((domNodeValue === false || domNodeValue === '') && !this.settings.includeEmptyValuedElements) {
         continue;
       }
 
@@ -272,31 +274,24 @@ export class FormToObject {
       return;
     }
 
-    // We're only interested in the radio that is checked.
+    // Only checked radios and checkboxes reach this point (convertToObj skips the unchecked ones),
+    // and an empty value reaches it only when `includeEmptyValuedElements` is set.
     if (isRadio($domNode)) {
-      if (domNodeValue !== '') {
-        result[key] = domNodeValue;
-        return domNodeValue;
-      } else {
-        return;
-      }
+      result[key] = domNodeValue;
+      return domNodeValue;
     }
 
     // Checkboxes are a special case.
     // We have to grab each checked values
     // and put them into an array.
     if (isCheckbox($domNode)) {
-      if (domNodeValue !== '') {
-        if (this.formElementHasSiblings($domNode)) {
-          if (!result[key]) {
-            result[key] = [];
-          }
-          return (result[key] as FormFieldValue[]).push(domNodeValue);
-        } else {
-          result[key] = domNodeValue;
+      if (this.formElementHasSiblings($domNode)) {
+        if (!result[key]) {
+          result[key] = [];
         }
+        return (result[key] as FormFieldValue[]).push(domNodeValue);
       } else {
-        return;
+        result[key] = domNodeValue;
       }
     }
 
