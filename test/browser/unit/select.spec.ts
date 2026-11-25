@@ -1,4 +1,4 @@
-import { test, expect, mountForm } from '../helpers';
+import { test, expect, mountForm, convert } from '../helpers';
 
 test.describe('select', () => {
   test.beforeEach(async ({ page }) => {
@@ -150,4 +150,53 @@ test.describe('select', () => {
     });
   });
 
+
+  test.describe('a single select never falls back to its first option', () => {
+    const emptyOptionSelected = `
+      <form id="f">
+        <select name="s">
+          <option value="a">A</option>
+          <option value="" selected>None</option>
+        </select>
+      </form>
+    `;
+    const listboxNothingSelected = `
+      <form id="f">
+        <select name="s" size="3">
+          <option value="a">A</option>
+          <option value="b">B</option>
+        </select>
+      </form>
+    `;
+
+    test('a selected option with an empty value that is not first is omitted', async ({ page }) => {
+      await mountForm(page, emptyOptionSelected);
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+
+    test('a selected option with an empty value that is not first returns "" with includeEmptyValuedElements', async ({ page }) => {
+      await mountForm(page, emptyOptionSelected);
+
+      expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ s: '' });
+    });
+
+    test('a listbox with nothing selected is omitted', async ({ page }) => {
+      await mountForm(page, listboxNothingSelected);
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+
+    test('a listbox with nothing selected returns "" with includeEmptyValuedElements', async ({ page }) => {
+      await mountForm(page, listboxNothingSelected);
+
+      expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ s: '' });
+    });
+
+    test('a select without options is omitted', async ({ page }) => {
+      await mountForm(page, '<form id="f"><select name="s"></select></form>');
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+  });
 });

@@ -177,7 +177,8 @@ test.describe('handlers', () => {
       expect(value).toBe('option1');
     });
 
-    test('returns first option value when no value selected but first option has value', async ({ page }) => {
+    // Requirement change (4.0.0): no fallback to the first option when the selected value is empty.
+    test('returns false when no value selected even if the first option has a value', async ({ page }) => {
       const value = await page.evaluate(() => {
         const select = {
           value: '',
@@ -188,7 +189,7 @@ test.describe('handlers', () => {
         return value;
       });
 
-      expect(value).toBe('first');
+      expect(value).toBe(false);
     });
 
     test('returns false when no value and first option is empty', async ({ page }) => {

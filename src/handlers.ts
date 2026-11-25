@@ -49,13 +49,12 @@ export function getTextareaValue(textareaEl: HTMLTextAreaElement): NodeValueResu
 
 /**
  * Get value from a single select element.
- * Returns the selected value, or the first option value if nothing is explicitly selected.
+ * Returns the selected value, or false when the selected value is empty or nothing is selected.
+ * It never falls back to the first option: that would return a value the user did not select.
  */
 export function getSelectSimpleValue(selectEl: HTMLSelectElement): NodeValueResult {
   if (selectEl.value && selectEl.value !== '') {
     return selectEl.value;
-  } else if (selectEl.options && selectEl.options.length && selectEl.options[0].value !== '') {
-    return selectEl.options[0].value;
   }
   return false;
 }

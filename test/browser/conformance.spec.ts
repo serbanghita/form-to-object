@@ -132,6 +132,26 @@ const cases: ConformanceCase[] = [
       <button type="reset" name="y" value="w">Y</button>
     </form>`,
   },
+  {
+    title: 'select whose selected option has an empty value and is not first',
+    html: `<form id="f">
+      <select name="s">
+        <option value="a">A</option>
+        <option value="" selected>None</option>
+      </select>
+    </form>`,
+  },
+  {
+    title: 'listbox with nothing selected',
+    html: `<form id="f">
+      <select name="s" size="3">
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </select>
+    </form>`,
+    // FormData has no entry for it; with includeEmptyValuedElements the library returns { s: "" }.
+    options: {},
+  },
 ];
 
 test.describe('conformance with FormData', () => {
