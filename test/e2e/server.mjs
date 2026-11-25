@@ -10,6 +10,7 @@ const mounts = [
   { prefix: '/js/', root: resolve(__dirname, '../../build/bundle') },
   { prefix: '/test-js/', root: resolve(__dirname, '../../build/test') },
   { prefix: '/browser/', root: resolve(__dirname, '../browser/fixtures') },
+  { prefix: '/fixtures/', root: resolve(__dirname, '../integration/fixtures') },
   { prefix: '/', root: resolve(__dirname, 'fixtures') },
 ];
 

@@ -38,6 +38,14 @@ export async function mountForm(page: Page, html: string): Promise<void> {
 }
 
 /**
+ * Open a page served by the test server (for example a fixture under /fixtures/) and load the test bundle.
+ */
+export async function openPage(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.addScriptTag({ url: TEST_BUNDLE });
+}
+
+/**
  * Call formToObject(selector, options) in the page and return the result as plain JSON.
  * An `undefined` result is returned as the string "undefined".
  */
