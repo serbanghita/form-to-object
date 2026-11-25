@@ -11,12 +11,11 @@
       "src"
     ],
     "outDir": "build",
-    "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
+    "types": ["node", "vitest/globals"]
   },
   "include": [
     "src/index.ts",
     "test/unit/*",
-    "test/integration/*",
     "test/browser/**/*",
     "test/e2e/**/*"
   ],
