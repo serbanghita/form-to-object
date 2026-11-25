@@ -199,4 +199,69 @@ test.describe('select', () => {
       expect(await convert(page, '#f')).toEqual({});
     });
   });
+
+  test.describe('disabled options', () => {
+    const multipleWithDisabledOption = `
+      <form id="f">
+        <select name="m" multiple>
+          <option value="x" selected disabled>x</option>
+          <option value="y" selected>y</option>
+        </select>
+      </form>
+    `;
+    const multipleWithDisabledOptgroup = `
+      <form id="f">
+        <select name="m" multiple>
+          <optgroup label="group" disabled>
+            <option value="x" selected>x</option>
+          </optgroup>
+          <option value="y" selected>y</option>
+        </select>
+      </form>
+    `;
+    const singleWithDisabledOption = `
+      <form id="f">
+        <select name="s">
+          <option value="a" selected disabled>a</option>
+          <option value="b" disabled>b</option>
+        </select>
+      </form>
+    `;
+
+    test('a selected disabled option of a multiple select is left out', async ({ page }) => {
+      await mountForm(page, multipleWithDisabledOption);
+
+      expect(await convert(page, '#f')).toEqual({ m: ['y'] });
+    });
+
+    test('a selected option inside a disabled optgroup is left out', async ({ page }) => {
+      await mountForm(page, multipleWithDisabledOptgroup);
+
+      expect(await convert(page, '#f')).toEqual({ m: ['y'] });
+    });
+
+    test('a single select whose selected option is disabled is omitted', async ({ page }) => {
+      await mountForm(page, singleWithDisabledOption);
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+
+    test('with includeDisabledFields, disabled options of a multiple select are included', async ({ page }) => {
+      await mountForm(page, multipleWithDisabledOption);
+
+      expect(await convert(page, '#f', { includeDisabledFields: true })).toEqual({ m: ['x', 'y'] });
+    });
+
+    test('with includeDisabledFields, options of a disabled optgroup are included', async ({ page }) => {
+      await mountForm(page, multipleWithDisabledOptgroup);
+
+      expect(await convert(page, '#f', { includeDisabledFields: true })).toEqual({ m: ['x', 'y'] });
+    });
+
+    test('with includeDisabledFields, the disabled selected option of a single select is included', async ({ page }) => {
+      await mountForm(page, singleWithDisabledOption);
+
+      expect(await convert(page, '#f', { includeDisabledFields: true })).toEqual({ s: 'a' });
+    });
+  });
 });

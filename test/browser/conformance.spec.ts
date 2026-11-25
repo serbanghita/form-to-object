@@ -152,6 +152,38 @@ const cases: ConformanceCase[] = [
     // FormData has no entry for it; with includeEmptyValuedElements the library returns { s: "" }.
     options: {},
   },
+  {
+    title: 'multiple select with a selected disabled option',
+    html: `<form id="f">
+      <select name="m" multiple>
+        <option value="x" selected disabled>x</option>
+        <option value="y" selected>y</option>
+      </select>
+    </form>`,
+    // FormData has the single entry ["m", "y"]; the library returns an array for a multiple select.
+    expected: { m: ['y'] },
+  },
+  {
+    title: 'multiple select with a selected option in a disabled optgroup',
+    html: `<form id="f">
+      <select name="m" multiple>
+        <optgroup label="group" disabled><option value="x" selected>x</option></optgroup>
+        <option value="y" selected>y</option>
+      </select>
+    </form>`,
+    expected: { m: ['y'] },
+  },
+  {
+    title: 'single select whose selected option is disabled',
+    html: `<form id="f">
+      <select name="s">
+        <option value="a" selected disabled>a</option>
+        <option value="b" disabled>b</option>
+      </select>
+    </form>`,
+    // FormData has no entry for it; with includeEmptyValuedElements the library returns { s: "" }.
+    options: {},
+  },
 ];
 
 test.describe('conformance with FormData', () => {

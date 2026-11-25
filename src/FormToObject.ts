@@ -232,13 +232,17 @@ export class FormToObject {
     }
 
     if (isSelectSimple($domNode)) {
-      return getSelectSimpleValue($domNode as HTMLSelectElement);
+      return getSelectSimpleValue(
+        $domNode as HTMLSelectElement,
+        this.settings.includeDisabledFields ?? false
+      );
     }
 
     if (isSelectMultiple($domNode)) {
       return getSelectMultipleValue(
         $domNode as HTMLSelectElement,
-        this.settings.includeEmptyValuedElements ?? false
+        this.settings.includeEmptyValuedElements ?? false,
+        this.settings.includeDisabledFields ?? false
       );
     }
 

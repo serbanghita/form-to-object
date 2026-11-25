@@ -52,7 +52,18 @@ export function getTextareaValue(textareaEl: HTMLTextAreaElement): NodeValueResu
  * Returns the selected value, or false when the selected value is empty or nothing is selected.
  * It never falls back to the first option: that would return a value the user did not select.
  */
-export function getSelectSimpleValue(selectEl: HTMLSelectElement): NodeValueResult {
+export function getSelectSimpleValue(
+  selectEl: HTMLSelectElement,
+  includeDisabledFields = false
+): NodeValueResult {
+  // `select.value` reports the selected option even when that option is disabled.
+  // A browser does not submit a disabled option.
+  if (!includeDisabledFields && selectEl.options) {
+    const $selected = selectEl.options[selectEl.selectedIndex];
+    if ($selected && isOptionDisabled($selected)) {
+      return false;
+    }
+  }
   if (selectEl.value && selectEl.value !== '') {
     return selectEl.value;
   }
@@ -60,17 +71,27 @@ export function getSelectSimpleValue(selectEl: HTMLSelectElement): NodeValueResu
 }
 
 /**
+ * Check if an option is disabled, either by its own `disabled` attribute
+ * or by an ancestor <optgroup disabled>.
+ */
+function isOptionDisabled($option: HTMLOptionElement): boolean {
+  return typeof $option.matches === 'function' && $option.matches(':disabled');
+}
+
+/**
  * Get values from a multiple select element.
  * Returns an array of selected option values.
+ * Selected options that are disabled are left out, unless includeDisabledFields is true.
  */
 export function getSelectMultipleValue(
   selectEl: HTMLSelectElement,
-  includeEmptyValuedElements: boolean
+  includeEmptyValuedElements: boolean,
+  includeDisabledFields = false
 ): NodeValueResult {
   if (selectEl.options && selectEl.options.length > 0) {
     const values: string[] = [];
     forEach(selectEl.options, function ($option: HTMLOptionElement) {
-      if ($option.selected) {
+      if ($option.selected && (includeDisabledFields || !isOptionDisabled($option))) {
         values.push($option.value);
       }
     });
