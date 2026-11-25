@@ -6,6 +6,8 @@ const baseURL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: './test',
   testMatch: /.*\.spec\.ts$/,
+  globalSetup: './test/browser/global-setup.ts',
+  globalTeardown: './test/browser/global-teardown.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

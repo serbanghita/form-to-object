@@ -32,14 +32,23 @@ jobs:
       - run: npm run build
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - name: Unit tests
+        if: matrix.node-version != '24.x'
+        run: npm run test:unit
+      - name: Browser tests
+        if: matrix.node-version != '24.x'
+        run: npm run test:browser
+      - name: Unit and browser tests with coverage
+        if: matrix.node-version == '24.x'
+        run: npm run test:coverage
       - run: npm run test:e2e
 
       - name: Upload coverage reports to Codecov
         if: matrix.node-version == '24.x'
         uses: codecov/codecov-action@v4
+        with:
+          files: .tmp/coverage/lcov.info,.tmp/coverage-browser/lcov.info
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 

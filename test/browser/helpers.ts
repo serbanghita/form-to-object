@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { createCoverageReport, isCoverageEnabled } from './coverage';
 
 declare global {
   // The test-only bundle (build/test/formToObject.test.js) defines this global in the page.
@@ -14,10 +15,17 @@ type Fixtures = {
  * never from '@playwright/test', so the auto fixture below runs for all of them.
  */
 export const test = base.extend<Fixtures>({
-  // Runs for every test. Does nothing yet; coverage collection is attached here later.
-  // eslint-disable-next-line no-empty-pattern
-  autoFixture: [async ({}, use) => {
+  // Runs for every test. Collects V8 coverage of the page when COVERAGE=1.
+  autoFixture: [async ({ page }, use) => {
+    if (isCoverageEnabled) {
+      // A test may navigate more than once (mountForm, openPage): keep coverage across navigations.
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    }
     await use();
+    if (isCoverageEnabled) {
+      const entries = await page.coverage.stopJSCoverage();
+      await createCoverageReport().add(entries);
+    }
   }, { auto: true }],
 });
 
