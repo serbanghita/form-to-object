@@ -21,26 +21,32 @@ npm run lint
 # Typecheck src and tests (no emit)
 npm run typecheck
 
-# Run all unit/integration tests
+# Run the full suite: unit, browser and e2e (requires `npx playwright install chromium` once)
 npm test
 
-# Run unit tests only
+# Run unit tests only (pure logic, Vitest in Node, no DOM)
 npm run test:unit
 
-# Run integration tests only
-npm run test:integration
+# Run browser tests only (Playwright + Chromium against the test bundle)
+npm run test:browser
 
-# Run a single test file
-npx vitest run test/unit/checkbox.test.ts
-
-# Run tests matching a pattern
-npx vitest run --testNamePattern="radio"
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run e2e tests (requires `npx playwright install chromium` once)
+# Run e2e tests only (Playwright + Chromium against the published bundle; rebuilds it first)
 npm run test:e2e
+
+# Run a single unit test file
+npx vitest run test/unit/extend.test.ts
+
+# Run unit tests matching a pattern
+npx vitest run --testNamePattern="dangerous"
+
+# Run a single browser spec (build the test bundle first)
+node esbuild.config.js --test && npx playwright test test/browser/unit/checkbox.spec.ts
+
+# Run browser tests matching a title
+node esbuild.config.js --test && npx playwright test test/browser -g "radio"
+
+# Run unit tests in watch mode
+npm run test:watch
 
 # Run all pre-release checks
 npm run prerelease
@@ -54,9 +60,9 @@ Run `npm run prerelease` to execute all stages:
 2. **build** - Build UMD bundle and TypeScript declarations
 3. **lint** - Run ESLint
 4. **typecheck** - Typecheck src and tests with `tsc --noEmit`
-5. **test:unit** - Run unit tests
-6. **test:integration** - Run integration tests
-7. **test:e2e** - Run end-to-end tests (Playwright + Chromium)
+5. **test:unit** - Run unit tests (Vitest, Node)
+6. **test:browser** - Run browser tests (Playwright + Chromium, test bundle)
+7. **test:e2e** - Run end-to-end tests (Playwright + Chromium, published bundle)
 
 ## Architecture
 
@@ -84,9 +90,15 @@ src/
 
 ## Testing
 
-- **Unit/Integration:** Vitest + jsdom (`test/unit/`, `test/integration/`)
-- **E2E:** Playwright + Chromium (`test/e2e/`)
-- **Fixtures:** HTML form fixtures in `test/integration/fixtures/`
+- **Unit:** Vitest in Node, pure logic only, no DOM (`test/unit/`)
+- **Browser:** Playwright + Chromium (`test/browser/`). Every test that touches the DOM lives here.
+  Specs call the library inside the page through the `__fto` global of the test bundle
+  (`build/test/formToObject.test.js`, built by `node esbuild.config.js --test` from `test/browser/entry.ts`).
+- **Browser spec rule:** import `test` and `expect` from `test/browser/helpers.ts`, never from `@playwright/test`.
+- **E2E:** Playwright + Chromium against the published bundle (`test/e2e/`)
+- **Fixtures:** HTML form fixtures in `test/integration/fixtures/` (served at `/fixtures/`),
+  browser-only pages in `test/browser/fixtures/` (served at `/browser/`)
+- **Test server:** `test/e2e/server.mjs`, started by Playwright
 
 ## Options
 
