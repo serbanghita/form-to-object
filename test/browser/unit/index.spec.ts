@@ -12,10 +12,29 @@ test.describe('formToObject (index)', () => {
       $form.innerHTML = '<input type="text" name="field" value="test">';
       document.body.appendChild($form);
 
-      return __fto.default('testForm');
+      return __fto.default('#testForm');
     });
 
     expect(result).toEqual({ field: 'test' });
+  });
+
+  test('returns undefined and logs error for a plain ID without #', async ({ page }) => {
+    const messages = consoleMessages(page);
+
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.id = 'myForm';
+      $form.innerHTML = '<input type="text" name="field" value="test">';
+      document.body.appendChild($form);
+
+      return __fto.default('myForm');
+    });
+
+    expect(result).toBeUndefined();
+    expect(messages).toContain(
+      'formToObject ERROR: ' +
+      'The <form> DOM element could not be found.'
+    );
   });
 
   test('returns undefined and logs error for invalid selector', async ({ page }) => {
@@ -41,7 +60,7 @@ test.describe('formToObject (index)', () => {
       $form.id = 'emptyForm';
       document.body.appendChild($form);
 
-      return __fto.default('emptyForm');
+      return __fto.default('#emptyForm');
     });
 
     expect(result).toEqual({});
@@ -57,7 +76,7 @@ test.describe('formToObject (index)', () => {
       $form.innerHTML = '<button name="b" value="1">Go</button>';
       document.body.appendChild($form);
 
-      return __fto.default('buttonForm');
+      return __fto.default('#buttonForm');
     });
 
     expect(result).toEqual({});

@@ -186,14 +186,49 @@ test.describe('constructor', () => {
       expect(result).toEqual({ field: 'test' });
     });
 
-    test('should find form by plain ID (backward compatibility)', async ({ page }) => {
-      const result = await page.evaluate(() => {
+    // Requirement change (4.0.0): a string is always a CSS selector. A bare word is a tag selector, not an ID.
+    test('should not find form by plain ID', async ({ page }) => {
+      const message = await page.evaluate(() => {
         const $form = document.createElement('form');
         $form.id = 'myForm';
         $form.innerHTML = '<input type="text" name="field" value="test">';
         document.body.appendChild($form);
 
-        const formToObject = new __fto.FormToObject('myForm');
+        try {
+          new __fto.FormToObject('myForm');
+          return 'did not throw';
+        } catch (e) {
+          return (e as Error).message;
+        }
+      });
+
+      expect(message).toContain('The <form> DOM element could not be found.');
+    });
+
+    test('should find the first form by the tag selector "form"', async ({ page }) => {
+      const result = await page.evaluate(() => {
+        const $first = document.createElement('form');
+        $first.innerHTML = '<input type="text" name="field" value="first">';
+        document.body.appendChild($first);
+        const $second = document.createElement('form');
+        $second.innerHTML = '<input type="text" name="field" value="second">';
+        document.body.appendChild($second);
+
+        const formToObject = new __fto.FormToObject('form');
+        return formToObject.convertToObj();
+      });
+
+      expect(result).toEqual({ field: 'first' });
+    });
+
+    test('should find form by an escaped ID that contains a selector character', async ({ page }) => {
+      const result = await page.evaluate(() => {
+        const $form = document.createElement('form');
+        $form.id = 'my:form';
+        $form.innerHTML = '<input type="text" name="field" value="test">';
+        document.body.appendChild($form);
+
+        const formToObject = new __fto.FormToObject('#my\\:form');
         return formToObject.convertToObj();
       });
 

@@ -4,7 +4,7 @@ test.describe('harness', () => {
   test('mounts a form, converts it and reads the browser FormData', async ({ page }) => {
     await mountForm(page, '<form id="f"><input name="a" value="1"></form>');
 
-    expect(await convert(page, 'f')).toEqual({ a: '1' });
+    expect(await convert(page, '#f')).toEqual({ a: '1' });
     expect(await formDataEntries(page, '#f')).toEqual([['a', '1']]);
   });
 

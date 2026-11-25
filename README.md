@@ -35,7 +35,7 @@ https://cdn.jsdelivr.net/npm/form_to_object@3.1.0/build/bundle/formToObject.min.
 
 ## Example
 
-* Using the DOM node id: `formToObject('myFormId');`
+* Using a CSS selector: `formToObject('#myFormId');`
 * Using the actual DOM Node reference: `formToObject(document.getElementById('myFormId'));`
 
 Resulted value:
@@ -88,12 +88,11 @@ if (data) {
 }
 ```
 
-You can also use CSS selectors (class, attribute, etc.):
+A string is always a CSS selector (ID, class, attribute, etc.):
 
 ```typescript
-// By ID (with or without #)
+// By ID (the # is required: a bare word such as 'myForm' is a tag selector, not an ID)
 formToObject('#myForm');
-formToObject('myForm');
 
 // By class
 formToObject('.registration-form');

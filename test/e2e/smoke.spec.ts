@@ -8,7 +8,7 @@ test.describe('smoke', () => {
     await page.locator('#checkboxGroup-2').check();
     await page.locator('#checkboxGroup-3').check();
 
-    const result = await page.evaluate('formToObject("testForm")');
+    const result = await page.evaluate('formToObject("#testForm")');
     expect(result).toEqual({
       checkboxGroup: ['option2', 'option3'],
       multiSelect: ['option2', 'option3'],
@@ -37,7 +37,7 @@ test.describe('smoke', () => {
     await page.locator('#select').selectOption('option2');
     await page.locator('#hidden').evaluate((el: HTMLInputElement) => (el.value = 'hidden value'));
 
-    const result = await page.evaluate('formToObject("testForm")');
+    const result = await page.evaluate('formToObject("#testForm")');
     expect(result).toEqual({
       text: 'text field value',
       password: 'password field value',

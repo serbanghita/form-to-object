@@ -79,11 +79,11 @@ export class FormToObject {
     }
 
     // The form reference is always the first parameter of the method.
-    // Eg: formToObject('myForm')
+    // Eg: formToObject('#myForm')
     this.formSelector = selector;
 
     // Override current settings.
-    // Eg. formToObject('myForm', {mySetting: true})
+    // Eg. formToObject('#myForm', {mySetting: true})
     if (typeof options !== 'undefined' && getObjLength(options) > 0) {
       extend(this.settings, options);
     }
@@ -100,19 +100,14 @@ export class FormToObject {
    * An HTML <form> can be initialized with a CSS selector string (e.g. '#myForm', '.myForm',
    * 'form[data-id="test"]') or a DOM object reference.
    *
-   * For backward compatibility, plain strings without CSS selector characters
-   * are treated as element IDs (e.g. 'myForm' becomes '#myForm').
+   * A string is always a CSS selector. A bare word such as 'myForm' is a tag selector,
+   * not an ID: use '#myForm'.
    */
   public initForm(): boolean {
     if (typeof this.formSelector === 'string') {
-      // If the selector contains CSS selector characters, use it as-is.
-      // Otherwise, treat it as an ID for backward compatibility.
-      const selector = /[.#[\] >+~:*]/.test(this.formSelector)
-        ? this.formSelector
-        : `#${this.formSelector}`;
       let element: Element | null;
       try {
-        element = document.querySelector(selector);
+        element = document.querySelector(this.formSelector);
       } catch (err: unknown) {
         if (
           (err instanceof Error && err.name === 'SyntaxError') ||
