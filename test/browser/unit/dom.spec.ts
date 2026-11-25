@@ -7,39 +7,83 @@ test.describe('dom', () => {
 
 
   test.describe('getAllFormElementsAsArray', () => {
-    test('querySelectorAll', async ({ page }) => {
-      const value = await page.evaluate(() => {
-        const $form = {querySelectorAll: () => ['a','b','c']};
-        // @ts-expect-error testing invalid input
-        const value = __fto.getAllFormElementsAsArray($form);
-        return value;
+    // Requirement change (4.0.0): the tests for plain objects with querySelectorAll / getElementsByTagName
+    // and for the "browser is very old" error were removed together with that legacy code path.
+    test('includes a field outside the form that points to it with the form attribute', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = `
+          <form id="f"><input name="inside" value="1"></form>
+          <input name="outside" value="2" form="f">
+        `;
+        const $form = document.getElementById('f') as HTMLFormElement;
+        return __fto.getAllFormElementsAsArray($form).map((el) => el.name);
       });
 
-      expect(value).toEqual(['a', 'b', 'c']);
+      expect(names).toEqual(['inside', 'outside']);
     });
-    test('getElementsByTagName', async ({ page }) => {
-      const value = await page.evaluate(() => {
-        const $form = {getElementsByTagName: (tagName: string) => [tagName, tagName]};
-        // @ts-expect-error testing invalid input
-        const value = __fto.getAllFormElementsAsArray($form);
-        return value;
+
+    test('excludes a field inside the form that points to another form', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = `
+          <form id="f"><input name="own" value="1"><input name="foreign" value="2" form="other"></form>
+          <form id="other"></form>
+        `;
+        const $form = document.getElementById('f') as HTMLFormElement;
+        return __fto.getAllFormElementsAsArray($form).map((el) => el.name);
       });
 
-      expect(value).toEqual(['input', 'input', 'textarea', 'textarea', 'select', 'select']);
+      expect(names).toEqual(['own']);
     });
-    test('invalid DOM element', async ({ page }) => {
-      const message = await page.evaluate(() => {
+
+    test('returns fields in document order and skips non-field controls', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = `
+          <form id="f">
+            <fieldset name="group"><input name="a" value="1"></fieldset>
+            <output name="out">5</output>
+            <select name="b"><option value="2" selected>2</option></select>
+            <textarea name="c">3</textarea>
+          </form>
+        `;
+        const $form = document.getElementById('f') as HTMLFormElement;
+        return __fto.getAllFormElementsAsArray($form).map((el) => el.name);
+      });
+
+      expect(names).toEqual(['a', 'b', 'c']);
+    });
+
+    test('a field named "elements" does not break collection', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = '<form id="f"><input name="elements" value="1"><input name="b" value="2"></form>';
+        const $form = document.getElementById('f') as HTMLFormElement;
+        return __fto.getAllFormElementsAsArray($form).map((el) => el.name);
+      });
+
+      expect(names).toEqual(['elements', 'b']);
+    });
+
+    test('a field named "querySelectorAll" does not break collection', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = '<form id="f"><input name="querySelectorAll" value="1"></form>';
+        const $form = document.getElementById('f') as HTMLFormElement;
         try {
-          const $form = {};
-          // @ts-expect-error testing invalid input
-          __fto.getAllFormElementsAsArray($form)
-          return 'did not throw';
+          return __fto.getAllFormElementsAsArray($form).map((el) => el.name);
         } catch (e) {
-          return (e as Error).message;
+          return 'THROWS ' + (e as Error).message;
         }
       });
 
-      expect(message).toContain('The <form> is either not a valid DOM element or the browser is very old.');
+      expect(names).toEqual(['querySelectorAll']);
+    });
+
+    test('collects the descendant fields of a non-form container', async ({ page }) => {
+      const names = await page.evaluate(() => {
+        document.body.innerHTML = '<div id="d"><input name="a" value="1"><p><select name="b"></select></p></div>';
+        const $container = document.getElementById('d') as unknown as HTMLFormElement;
+        return __fto.getAllFormElementsAsArray($container).map((el) => el.name);
+      });
+
+      expect(names).toEqual(['a', 'b']);
     });
   });
 

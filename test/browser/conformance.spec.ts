@@ -71,6 +71,22 @@ const cases: ConformanceCase[] = [
     title: 'field named nodeType (shadows the form property)',
     html: '<form id="f"><input name="nodeType" value="1"></form>',
   },
+  {
+    title: 'field outside the form with the form attribute',
+    html: '<form id="f"><input name="inside" value="1"></form><input name="outside" value="2" form="f">',
+  },
+  {
+    title: 'field inside the form that belongs to another form',
+    html: '<form id="f"><input name="own" value="1"><input name="foreign" value="2" form="other"></form><form id="other"></form>',
+  },
+  {
+    title: 'field named querySelectorAll (shadows the form method)',
+    html: '<form id="f"><input name="querySelectorAll" value="1"></form>',
+  },
+  {
+    title: 'field named elements (shadows the form property)',
+    html: '<form id="f"><input name="elements" value="1"><input name="b" value="2"></form>',
+  },
 ];
 
 test.describe('conformance with FormData', () => {

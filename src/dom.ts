@@ -1,26 +1,36 @@
 import {HTMLFormField} from "./types";
 
+const FIELD_TAG_NAMES = ['input', 'textarea', 'select'];
+const FIELD_SELECTOR = FIELD_TAG_NAMES.join(', ');
+
 /**
- * Extract an array with all the DOM fields representing form fields.
- * Make sure we are backward compatible with older browsers.
+ * Extract an array with all the DOM fields representing form fields, in document order.
+ *
+ * For a <form>, the fields come from its `elements` collection, so the `form` attribute is honoured:
+ * a field outside the form that points to it is included, a field inside it that points to
+ * another form is excluded. `elements` is read through the HTMLFormElement.prototype accessor,
+ * because a field named "elements" replaces the form's own property.
+ *
+ * Any other container (e.g. a <div>) contributes its descendant fields.
  *
  * @param $form
  */
 export function getAllFormElementsAsArray($form: HTMLFormElement): HTMLFormField[] {
-  if ('querySelectorAll' in $form) {
-    return [...($form?.querySelectorAll('input, textarea, select') as NodeListOf<HTMLFormField>)];
-  } else if ('getElementsByTagName' in $form) {
-    return [
-      // @ts-expect-error for older browsers
-      ...$form.getElementsByTagName('input'),
-      // @ts-expect-error for older browsers
-      ...$form.getElementsByTagName('textarea'),
-      // @ts-expect-error for older browsers
-      ...$form.getElementsByTagName('select')
-    ];
+  let controls: ArrayLike<Element>;
+  try {
+    const elementsGetter = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements')?.get;
+    // Throws when $form is not a <form>.
+    controls = elementsGetter?.call($form) as HTMLFormControlsCollection;
+  } catch {
+    // Only forms have named property access, so other containers are never shadowed.
+    // The prototype call keeps a single way of querying.
+    return Array.prototype.slice.call(Element.prototype.querySelectorAll.call($form, FIELD_SELECTOR));
   }
 
-  throw new Error('The <form> is either not a valid DOM element or the browser is very old.');
+  // `elements` also lists button, fieldset, object and output: keep the field tags only.
+  return Array.prototype.filter.call(controls, (control: Element) => {
+    return FIELD_TAG_NAMES.indexOf(control.localName) !== -1;
+  });
 }
 
 /**
