@@ -8,6 +8,7 @@ const PORT = Number(process.env.E2E_PORT) || 8888;
 
 const mounts = [
   { prefix: '/js/', root: resolve(__dirname, '../../build/bundle') },
+  { prefix: '/test-js/', root: resolve(__dirname, '../../build/test') },
   { prefix: '/', root: resolve(__dirname, 'fixtures') },
 ];
 
