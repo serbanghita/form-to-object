@@ -131,18 +131,15 @@ test.describe('constructor', () => {
   });
 
   test.describe('An empty HTML form', () => {
-    test('should return throw error', async ({ page }) => {
-      const message = await page.evaluate(() => {
-        try {
-          const $form = document.createElement('form');
-          new __fto.FormToObject($form);
-          return 'did not throw';
-        } catch (e) {
-          return (e as Error).message;
-        }
+    // Requirement change (4.0.0): an empty form no longer throws, it converts to {}.
+    test('should not throw and should return {}', async ({ page }) => {
+      const result = await page.evaluate(() => {
+        const $form = document.createElement('form');
+        const formToObject = new __fto.FormToObject($form);
+        return formToObject.convertToObj();
       });
 
-      expect(message).toContain('No <form> DOM elements were found. Form is empty.');
+      expect(result).toEqual({});
     });
   });
 

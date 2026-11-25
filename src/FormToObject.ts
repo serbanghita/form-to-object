@@ -92,9 +92,8 @@ export class FormToObject {
       throw new Error('The <form> DOM element could not be found.')
     }
 
-    if (!this.initFormElements()) {
-      throw new Error('No <form> DOM elements were found. Form is empty.')
-    }
+    // A form without convertible fields is valid: it converts to an empty object.
+    this.initFormElements();
   }
 
   /**
@@ -144,7 +143,7 @@ export class FormToObject {
       return false;
     }
     this.$formElements = getAllFormElementsAsArray(this.$form);
-    return this.$formElements.length > 0;
+    return true;
   }
 
   public convertToObj(): NodeResult {

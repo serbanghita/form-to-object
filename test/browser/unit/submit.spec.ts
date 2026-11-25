@@ -49,21 +49,17 @@ test.describe('submit', () => {
       });
     });
 
-    // Currently we don't support <button>. Should we?
+    // Requirement change (4.0.0): a form that contains only a <button> no longer throws, it converts to {}.
     test('button', async ({ page }) => {
-        const message = await page.evaluate(() => {
-            try {
-                const $form = document.createElement('form');
-                $form.innerHTML = `
-                  <button type="submit" name="submit">go</button>
-                `;
-                new __fto.FormToObject($form);
-                return 'did not throw';
-            } catch (e) {
-                return (e as Error).message;
-            }
+        const result = await page.evaluate(() => {
+            const $form = document.createElement('form');
+            $form.innerHTML = `
+              <button type="submit" name="submit">go</button>
+            `;
+            const formToObject = new __fto.FormToObject($form);
+            return formToObject.convertToObj();
         });
 
-        expect(message).toContain('No <form> DOM elements were found. Form is empty.');
+        expect(result).toEqual({});
     });
 });

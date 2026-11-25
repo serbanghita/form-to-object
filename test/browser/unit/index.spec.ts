@@ -32,7 +32,8 @@ test.describe('formToObject (index)', () => {
     );
   });
 
-  test('returns undefined and logs error for empty form', async ({ page }) => {
+  // Requirement change (4.0.0): a form that is found always converts, an empty one to {}.
+  test('returns {} and logs nothing for empty form', async ({ page }) => {
     const messages = consoleMessages(page);
 
     const result = await page.evaluate(() => {
@@ -43,10 +44,23 @@ test.describe('formToObject (index)', () => {
       return __fto.default('emptyForm');
     });
 
-    expect(result).toBeUndefined();
-    expect(messages).toContain(
-      'formToObject ERROR: ' +
-      'No <form> DOM elements were found. Form is empty.'
-    );
+    expect(result).toEqual({});
+    expect(messages).toEqual([]);
+  });
+
+  test('returns {} for a form that contains only a button', async ({ page }) => {
+    const messages = consoleMessages(page);
+
+    const result = await page.evaluate(() => {
+      const $form = document.createElement('form');
+      $form.id = 'buttonForm';
+      $form.innerHTML = '<button name="b" value="1">Go</button>';
+      document.body.appendChild($form);
+
+      return __fto.default('buttonForm');
+    });
+
+    expect(result).toEqual({});
+    expect(messages).toEqual([]);
   });
 });
