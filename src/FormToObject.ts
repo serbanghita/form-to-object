@@ -6,6 +6,7 @@ import {
   isDisabled,
   isDomElementNode,
   isFileField,
+  isNonSubmitButton,
   isRadio,
   isSelectMultiple,
   isSelectSimple,
@@ -156,6 +157,17 @@ export class FormToObject {
         $domNode.name === '' ||
         (isDisabled($domNode) && !this.settings.includeDisabledFields) ||
         (isRadio($domNode) && !isChecked($domNode as HTMLInputElement))
+      ) {
+        continue;
+      }
+
+      // Buttons are excluded here, before any value handler runs, so an excluded button
+      // can never be written as an empty string by `includeEmptyValuedElements`.
+      // Skip the buttons a browser never submits (button, reset, image).
+      // Skip the submit buttons, unless the settings ask for them.
+      if (
+        isNonSubmitButton($domNode) ||
+        (isSubmitButton($domNode) && !this.settings.includeSubmitButton)
       ) {
         continue;
       }

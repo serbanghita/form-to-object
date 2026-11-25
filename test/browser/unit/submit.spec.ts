@@ -1,4 +1,4 @@
-import { test, expect, mountForm } from '../helpers';
+import { test, expect, mountForm, convert } from '../helpers';
 
 
 test.describe('submit', () => {
@@ -61,5 +61,46 @@ test.describe('submit', () => {
         });
 
         expect(result).toEqual({});
+    });
+
+    test.describe('button-like inputs', () => {
+        const html = `
+          <form id="f">
+            <input type="text" name="a" value="1">
+            <input type="button" name="b" value="Click">
+            <input type="reset" name="r" value="Reset">
+          </form>
+        `;
+
+        test('input type button and reset are never included', async ({ page }) => {
+            await mountForm(page, html);
+
+            expect(await convert(page, '#f')).toEqual({ a: '1' });
+        });
+
+        test('input type button and reset are not included with includeSubmitButton and includeEmptyValuedElements', async ({ page }) => {
+            await mountForm(page, html);
+
+            expect(await convert(page, '#f', { includeSubmitButton: true, includeEmptyValuedElements: true })).toEqual({ a: '1' });
+        });
+
+        test('input type image is never included (non-form container)', async ({ page }) => {
+            // A <form> does not list image inputs in its elements collection, a plain container does.
+            await mountForm(page, '<div id="d"><input type="text" name="a" value="1"><input type="image" name="img" value="v" alt=""></div>');
+
+            expect(await convert(page, '#d', { includeSubmitButton: true, includeEmptyValuedElements: true })).toEqual({ a: '1' });
+        });
+
+        test('input type submit is not included as an empty string with includeEmptyValuedElements', async ({ page }) => {
+            await mountForm(page, '<form id="f"><input type="text" name="a" value="1"><input type="submit" name="sub" value="Send"></form>');
+
+            expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ a: '1' });
+        });
+
+        test('input type submit is included with includeSubmitButton and includeEmptyValuedElements', async ({ page }) => {
+            await mountForm(page, '<form id="f"><input type="text" name="a" value="1"><input type="submit" name="sub" value="Send"></form>');
+
+            expect(await convert(page, '#f', { includeSubmitButton: true, includeEmptyValuedElements: true })).toEqual({ a: '1', sub: 'Send' });
+        });
     });
 });

@@ -109,6 +109,20 @@ export function isSubmitButton($domNode: HTMLFormField): boolean {
 }
 
 /**
+ * Check if element is a button that a browser never submits with the form:
+ * <input type="button|reset|image"> or <button type="button|reset">.
+ */
+export function isNonSubmitButton($domNode: HTMLFormField): boolean {
+  if ($domNode.nodeName === 'INPUT') {
+    return $domNode.type === 'button' || $domNode.type === 'reset' || $domNode.type === 'image';
+  }
+  if ($domNode.nodeName === 'BUTTON') {
+    return $domNode.type !== 'submit';
+  }
+  return false;
+}
+
+/**
  * Check if a field is disabled, either by its own `disabled` attribute or by an ancestor
  * <fieldset disabled>. The `disabled` property alone does not report the fieldset case.
  * A field inside the first <legend> of a disabled fieldset is not disabled (browser rule).

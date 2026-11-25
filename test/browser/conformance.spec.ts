@@ -110,6 +110,19 @@ const cases: ConformanceCase[] = [
       </fieldset>
     </form>`,
   },
+  {
+    title: 'button-like inputs (button, reset, image)',
+    html: `<form id="f">
+      <input name="a" value="1">
+      <input type="button" name="b" value="Click">
+      <input type="reset" name="r" value="Reset">
+      <input type="image" name="img" value="v" alt="">
+    </form>`,
+  },
+  {
+    title: 'submit input without a submitter',
+    html: '<form id="f"><input name="a" value="1"><input type="submit" name="sub" value="Send"></form>',
+  },
 ];
 
 test.describe('conformance with FormData', () => {
