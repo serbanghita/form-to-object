@@ -87,6 +87,29 @@ const cases: ConformanceCase[] = [
     title: 'field named elements (shadows the form property)',
     html: '<form id="f"><input name="elements" value="1"><input name="b" value="2"></form>',
   },
+  {
+    title: 'field with its own disabled attribute',
+    html: '<form id="f"><input name="a" value="1" disabled><input name="b" value="2"></form>',
+  },
+  {
+    title: 'fields inside a disabled fieldset',
+    html: `<form id="f">
+      <fieldset disabled>
+        <input name="a" value="1">
+        <select name="s"><option value="x" selected>x</option></select>
+      </fieldset>
+      <input name="b" value="2">
+    </form>`,
+  },
+  {
+    title: 'field inside the first legend of a disabled fieldset',
+    html: `<form id="f">
+      <fieldset disabled>
+        <legend><input name="inLegend" value="1"></legend>
+        <input name="a" value="2">
+      </fieldset>
+    </form>`,
+  },
 ];
 
 test.describe('conformance with FormData', () => {

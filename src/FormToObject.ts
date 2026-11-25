@@ -3,6 +3,7 @@ import {
   getAllFormElementsAsArray,
   isCheckbox,
   isChecked,
+  isDisabled,
   isDomElementNode,
   isFileField,
   isRadio,
@@ -148,12 +149,12 @@ export class FormToObject {
       const $domNode = this.$formElements[i];
 
       // Skip the element if the 'name' attribute is empty.
-      // Skip the 'disabled' elements.
+      // Skip the 'disabled' elements, including the ones disabled by an ancestor <fieldset disabled>.
       // Skip the non-selected radio elements.
       if (
         !$domNode.name ||
         $domNode.name === '' ||
-        ($domNode.disabled && !this.settings.includeDisabledFields) ||
+        (isDisabled($domNode) && !this.settings.includeDisabledFields) ||
         (isRadio($domNode) && !isChecked($domNode as HTMLInputElement))
       ) {
         continue;

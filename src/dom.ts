@@ -108,6 +108,15 @@ export function isSubmitButton($domNode: HTMLFormField): boolean {
   return ($domNode.nodeName === 'BUTTON' || $domNode.nodeName === 'INPUT') && $domNode.type === 'submit';
 }
 
+/**
+ * Check if a field is disabled, either by its own `disabled` attribute or by an ancestor
+ * <fieldset disabled>. The `disabled` property alone does not report the fieldset case.
+ * A field inside the first <legend> of a disabled fieldset is not disabled (browser rule).
+ */
+export function isDisabled($domNode: HTMLFormField): boolean {
+  return Element.prototype.matches.call($domNode, ':disabled');
+}
+
 export function isChecked($domNode: HTMLInputElement): boolean {
   return $domNode.checked;
 }
