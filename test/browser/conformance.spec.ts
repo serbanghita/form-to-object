@@ -1,0 +1,95 @@
+import { test, expect, mountForm, convert, formDataEntries } from './helpers';
+
+/**
+ * Compares the library with what the browser itself would submit: new FormData(form).
+ *
+ * - Every case runs with `includeEmptyValuedElements: true` unless it sets its own options,
+ *   because FormData keeps empty values and the library drops them by default.
+ * - A case without `expected` must have flat, unique field names. The assertion is then
+ *   Object.entries(result) equals [...new FormData(form)], in the same order.
+ * - A case with nested names, repeated names, or an option that differs from the browser
+ *   on purpose states `expected` and is compared with that instead.
+ */
+type ConformanceCase = {
+  title: string;
+  /** Markup that contains exactly one <form id="f">. */
+  html: string;
+  options?: Record<string, unknown>;
+  expected?: unknown;
+};
+
+const DEFAULT_OPTIONS = { includeEmptyValuedElements: true };
+
+const cases: ConformanceCase[] = [
+  {
+    title: 'text input',
+    html: '<form id="f"><input type="text" name="a" value="1"></form>',
+  },
+  {
+    title: 'hidden input',
+    html: '<form id="f"><input type="hidden" name="token" value="abc"></form>',
+  },
+  {
+    title: 'empty text input',
+    html: '<form id="f"><input type="text" name="a" value=""></form>',
+  },
+  {
+    title: 'checked radio in a group',
+    html: `<form id="f">
+      <input type="radio" name="r" value="1">
+      <input type="radio" name="r" value="2" checked>
+      <input type="radio" name="r" value="3">
+    </form>`,
+  },
+  {
+    title: 'checked checkbox',
+    html: '<form id="f"><input type="checkbox" name="c" value="yes" checked></form>',
+  },
+  {
+    title: 'select with a selection',
+    html: `<form id="f">
+      <select name="s">
+        <option value="a">A</option>
+        <option value="b" selected>B</option>
+      </select>
+    </form>`,
+  },
+  {
+    title: 'textarea',
+    html: '<form id="f"><textarea name="t">hello</textarea></form>',
+  },
+  {
+    title: 'several field types in document order',
+    html: `<form id="f">
+      <input type="text" name="first" value="1">
+      <textarea name="second">2</textarea>
+      <select name="third"><option value="3" selected>3</option></select>
+      <input type="hidden" name="fourth" value="4">
+    </form>`,
+  },
+];
+
+test.describe('conformance with FormData', () => {
+  for (const c of cases) {
+    test(c.title, async ({ page }) => {
+      await mountForm(page, c.html);
+
+      const result = await convert(page, '#f', c.options ?? DEFAULT_OPTIONS);
+
+      if (c.expected !== undefined) {
+        expect(result).toEqual(c.expected);
+        return;
+      }
+
+      const browserEntries = await formDataEntries(page, '#f');
+      const names = browserEntries.map(([name]) => name);
+      // Guard: the FormData comparison is only valid for flat, unique names.
+      expect(new Set(names).size, 'case without `expected` must have unique field names').toBe(names.length);
+      for (const name of names) {
+        expect(name, 'case without `expected` must have flat field names').not.toMatch(/[.[\]]/);
+      }
+
+      expect(Object.entries(result as Record<string, unknown>)).toEqual(browserEntries);
+    });
+  }
+});
