@@ -1,5 +1,7 @@
 import {HTMLFormField} from "./types";
 
+// Element kinds are detected with `localName`, which is lowercase in HTML and in XHTML documents.
+// `nodeName` is uppercase in HTML documents only.
 const FIELD_TAG_NAMES = ['input', 'textarea', 'select', 'button'];
 const FIELD_SELECTOR = FIELD_TAG_NAMES.join(', ');
 
@@ -63,49 +65,49 @@ export function isUploadForm($form: HTMLFormElement): boolean {
  * Check if element is a radio input.
  */
 export function isRadio($domNode: HTMLFormField): boolean {
-  return $domNode.nodeName === 'INPUT' && ($domNode as HTMLInputElement).type === 'radio';
+  return $domNode.localName === 'input' && ($domNode as HTMLInputElement).type === 'radio';
 }
 
 /**
  * Check if element is a checkbox input.
  */
 export function isCheckbox($domNode: HTMLFormField): boolean {
-  return $domNode.nodeName === 'INPUT' && ($domNode as HTMLInputElement).type === 'checkbox';
+  return $domNode.localName === 'input' && ($domNode as HTMLInputElement).type === 'checkbox';
 }
 
 /**
  * Check if element is a file input.
  */
 export function isFileField($domNode: HTMLFormField): boolean {
-  return $domNode.nodeName === 'INPUT' && ($domNode as HTMLInputElement).type === 'file';
+  return $domNode.localName === 'input' && ($domNode as HTMLInputElement).type === 'file';
 }
 
 /**
  * Check if element is a textarea.
  */
 export function isTextarea($domNode: HTMLFormField): boolean {
-  return $domNode.nodeName === 'TEXTAREA';
+  return $domNode.localName === 'textarea';
 }
 
 /**
  * Check if element is a single select.
  */
 export function isSelectSimple($domNode: HTMLFormField): boolean {
-  return $domNode.nodeName === 'SELECT' && $domNode.type === 'select-one';
+  return $domNode.localName === 'select' && $domNode.type === 'select-one';
 }
 
 /**
  * Check if element is a multiple select.
  */
 export function isSelectMultiple($domNode: HTMLFormField): boolean {
-  return $domNode.nodeName === 'SELECT' && $domNode.type === 'select-multiple';
+  return $domNode.localName === 'select' && $domNode.type === 'select-multiple';
 }
 
 /**
  * Check if element is a submit button.
  */
 export function isSubmitButton($domNode: HTMLFormField): boolean {
-  return ($domNode.nodeName === 'BUTTON' || $domNode.nodeName === 'INPUT') && $domNode.type === 'submit';
+  return ($domNode.localName === 'button' || $domNode.localName === 'input') && $domNode.type === 'submit';
 }
 
 /**
@@ -113,10 +115,10 @@ export function isSubmitButton($domNode: HTMLFormField): boolean {
  * <input type="button|reset|image"> or <button type="button|reset">.
  */
 export function isNonSubmitButton($domNode: HTMLFormField): boolean {
-  if ($domNode.nodeName === 'INPUT') {
+  if ($domNode.localName === 'input') {
     return $domNode.type === 'button' || $domNode.type === 'reset' || $domNode.type === 'image';
   }
-  if ($domNode.nodeName === 'BUTTON') {
+  if ($domNode.localName === 'button') {
     return $domNode.type !== 'submit';
   }
   return false;
