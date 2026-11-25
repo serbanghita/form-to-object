@@ -16,7 +16,9 @@
   "include": [
     "src/index.ts",
     "test/unit/*",
-    "test/integration/*"
+    "test/integration/*",
+    "test/browser/**/*",
+    "test/e2e/**/*"
   ],
   "exclude": [
     "node_modules",

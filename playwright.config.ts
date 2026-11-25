@@ -4,7 +4,7 @@ const PORT = 8888;
 const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
-  testDir: './test/e2e',
+  testDir: './test',
   testMatch: /.*\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
