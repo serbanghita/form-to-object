@@ -2,7 +2,7 @@
 > Convert **HTML forms** with all their **fields** and **values** to **multidimensional JavaScript** objects
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/serbanghita/form-to-object/test.yml?branch=4.x&style=flat-square)](https://github.com/serbanghita/form-to-object/actions/workflows/test.yml)
-[![Coverage](https://img.shields.io/codecov/c/gh/serbanghita/form-to-object/4.x?token=BZRS4v9AWy&style=flat-square)](https://app.codecov.io/gh/serbanghita/form-to-object/tree/4.x)
+[![Coverage](https://img.shields.io/codecov/c/gh/serbanghita/form-to-object/4.x?style=flat-square)](https://app.codecov.io/gh/serbanghita/form-to-object/tree/4.x)
 [![npm version](https://img.shields.io/npm/v/form_to_object?style=flat-square)](https://www.npmjs.com/package/form_to_object)
 [![npm downloads](https://img.shields.io/npm/dm/form_to_object?style=flat-square)](https://www.npmjs.com/package/form_to_object)
 [![jsDelivr hits](https://data.jsdelivr.com/v1/package/npm/form_to_object/badge)](https://www.jsdelivr.com/package/npm/form_to_object)

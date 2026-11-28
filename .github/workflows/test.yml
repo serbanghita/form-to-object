@@ -17,6 +17,11 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    # id-token lets the Codecov action authenticate with OIDC, so no upload token secret is needed.
+    permissions:
+      contents: read
+      id-token: write
+
     strategy:
       matrix:
         node-version: [24.15.0, 24.x, 26.x]
@@ -46,9 +51,10 @@ jobs:
 
       - name: Upload coverage reports to Codecov
         if: matrix.node-version == '24.x'
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v5
         with:
+          use_oidc: true
+          fail_ci_if_error: true
+          disable_search: true
           files: .tmp/coverage/lcov.info,.tmp/coverage-browser/lcov.info
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
