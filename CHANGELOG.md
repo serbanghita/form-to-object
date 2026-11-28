@@ -5,6 +5,70 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - Unreleased
+
+Major release. The output of `formToObject()` changed in several places to match what a browser does with a form,
+and field names are parsed with one grammar. Read the migration notes before upgrading from 3.x.
+
+### Migration from 3.x
+
+Form lookup:
+- A string argument is always a CSS selector. `formToObject('myForm')` no longer finds the element with the ID `myForm`; use `formToObject('#myForm')`. A bare word is now a tag selector, so `formToObject('form')` finds the first `<form>`.
+- A form that is found always returns an object. An empty form returns `{}`; before, it returned `undefined` and logged "Form is empty". `undefined` now only means the form was not found.
+
+Which fields are read:
+- Fields come from the form's control list. A field outside the `<form>` with `form="id"` is included; a field inside it that points to another form is excluded.
+- Fields inside `<fieldset disabled>` are skipped, like fields with their own `disabled` attribute.
+- `<button>` is now read. Like `<input type="submit">`, it is included only with `includeSubmitButton: true`.
+- `<input type="button">`, `<input type="reset">` and `<input type="image">` are never included. Before, they were included with their value.
+- With `includeEmptyValuedElements: true`, a submit input without `includeSubmitButton` is no longer included as `""`.
+
+Values:
+- A single `<select>` no longer falls back to its first option. If the selected option has an empty value, or nothing is selected in a list box, the field is omitted (or `""` with `includeEmptyValuedElements`).
+- Selected `<option>` elements that are disabled, directly or through `<optgroup disabled>`, are left out (kept with `includeDisabledFields: true`).
+- A checked checkbox or radio with `value=""` is included as `""` with `includeEmptyValuedElements: true`. Before, it was always dropped.
+
+Checkboxes and radio buttons (deliberate differences from what a browser submits):
+- A checkbox with a unique name that is not checked gives `false`. Before, the key was absent.
+- A radio group with no option selected gives `false`. Before, the key was absent.
+- Two or more checkboxes that share a name give an array also when none is checked: `[]`. Before, the key was absent.
+
+Field names and shapes:
+- Dots and brackets are parsed together: `items[0].name` gives `{items: [{name: ...}]}`. Before, it gave `{"items[0]": {name: ...}}`.
+- A name with `[]` gives a real array for every field type: `tags[]` on two text inputs gives `{tags: ["a", "b"]}`. Before, it gave `{tags: {"0": "a", "1": "b"}}`.
+- Numeric indexes `0..n-1` give a real array: `items[0][name]`, `items[1][name]` gives `{items: [{name: ...}, {name: ...}]}`. Sparse or mixed keys stay an object.
+- `items[][name]`, `items[][qty]`, `items[][name]`, `items[][qty]` gives two rows `[{name, qty}, {name, qty}]`. Before, each field started a new element.
+- Fields that share a name give an array, for every field type and for plain, dotted and bracketed names: two inputs named `t` give `{t: ["1", "2"]}`. Before, the last one won, except for checkboxes. Whether the result is an array depends on how many fields have the name, not on how many have a value: a hidden input and an unchecked checkbox named `agree` give `{agree: ["0"]}`.
+- Set `repeatedNames: 'last'` to get the value of the last field that has one instead of an array.
+- `d[x][]` on a multiple select gives `{d: {x: ["1", "2"]}}`. Before, it gave `{d: {x: [["1", "2"]]}}`.
+- Quotes in a bracket key are stripped: `attrs['color']` gives `{attrs: {color: ...}}`.
+- A malformed name (unbalanced bracket, empty segment such as `a..b`) is one literal key.
+
+### Added
+- `repeatedNames` option: `'array'` (default) or `'last'`
+- `dotNotation` option (default `true`); with `false`, a dot is part of the key
+- `<button>` support under `includeSubmitButton`
+- XHTML documents (`application/xhtml+xml`) are supported
+- A form field named `nodeType`, `querySelectorAll` or `elements` no longer breaks the conversion
+- A hidden input and a checkbox that share a name no longer make the whole conversion return `undefined`
+
+### Changed
+- All the behaviour listed under "Migration from 3.x"
+- Options are copied by name; keys that are not options are ignored
+- Tests that touch the DOM run in Chromium with Playwright (`test/browser/`) instead of jsdom; pure logic tests stay in Vitest
+- Coverage is collected from both test runs; `npm test` runs unit, browser and e2e tests
+- Upgraded `eslint` to 10.15.0 and `typescript-eslint` to 8.73.0
+
+### Removed
+- Options `selectNameWithEmptyBracketsReturnsArray` and `checkBoxNameWithEmptyBracketsReturnsArray`: a name with `[]` always gives an array
+- Options `w3cSuccessfulControlsOnly` and `debug`, which did nothing
+- Looking up a form by a bare ID string
+- The fallback for browsers without `querySelectorAll`
+- devDependencies `jsdom`, `@testing-library/jest-dom` and `@testing-library/user-event`
+
+### Security
+- Resolved the `minimatch` advisory GHSA-g3hv-75wg-m249 in devDependencies (through `eslint` and `typescript-eslint`)
+
 ## [3.2.3] - 2026-10-29
 
 ### Changed

@@ -76,12 +76,21 @@ src/
 └── utils.ts          # Helper functions (key parsing, object utilities)
 ```
 
-**Flow:** `formToObject(selector)` → `FormToObject.initForm()` → `FormToObject.convertToObj()` → iterates form elements → `getNodeValues()` delegates to handlers → `processSingleLevelNode()` or `processMultiLevelNode()` builds result object.
+**Flow:** `formToObject(selector)` → `FormToObject.initForm()` → `FormToObject.convertToObj()`:
+
+1. `collectEntries()` reads the fields (`getAllFormElementsAsArray()` in `dom.ts`), skips excluded ones, parses each name with `parseFieldName()` (`utils.ts`) and reads values through `getNodeValues()` (handlers). One entry per radio group.
+2. Fields that resolve to the same key path form a group. `getSingleValue()` (unique name) or `getGroupValue()` (shared name, `repeatedNames`) decides the value; `writeLeaf()` / `writePushEntry()` write it, `descend()` creates the containers.
+3. `convertIndexedObjectsToArrays()` (`utils.ts`) turns containers with keys `0..n-1` into arrays.
+
+**Deliberate differences from what a browser submits:** `false` for a single unchecked checkbox and for a radio group with nothing selected, `[]` for a checkbox group with none checked.
 
 **Key Types:**
 - `NodeResult` - The output object type with nested structure support
 - `HTMLFormField` - Union of form element types (input, select, textarea, button)
-- `NodeValueResult` - Value returned from handlers (`string | string[] | FileList | false`)
+- `NodeValueResult` - Value returned from handlers (`string | string[] | FileList | false`, where `false` means "no value")
+- `FormFieldValue` - A value in the result (`string | FileList | string[] | false`, where `false` means "not checked / nothing selected")
+- `KeyToken` - One segment of a parsed field name (`key`, `index` or `push`)
+- `FieldEntry` - A field as read by `collectEntries()`
 
 ## Build Output
 
@@ -107,8 +116,8 @@ src/
 | `includeEmptyValuedElements`                | `false` | Include fields with empty values       |
 | `includeSubmitButton`                       | `false` | Include submit button in output        |
 | `includeDisabledFields`                     | `false` | Include disabled fields in output      |
-| `selectNameWithEmptyBracketsReturnsArray`   | `true`  | `name="select[]"` returns flat array   |
-| `checkBoxNameWithEmptyBracketsReturnsArray` | `true`  | `name="checkbox[]"` returns flat array |
+| `repeatedNames`                             | `'array'` | Fields sharing a name: `'array'` (all values) or `'last'` |
+| `dotNotation`                               | `true`  | A dot in a field name separates keys   |
 
 ## Code Navigation
 
