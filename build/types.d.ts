@@ -54,12 +54,25 @@ export type NodeResult = {
  */
 export type NodeValueResult = string | string[] | FileList | false;
 /**
+ * One segment of a parsed field name: a key, a numeric index, or a push (empty brackets).
+ * Defined here, not in utils, because types.d.ts is published and must not import internal files.
+ */
+export type KeyToken = {
+    kind: 'key';
+    name: string;
+} | {
+    kind: 'index';
+    index: number;
+} | {
+    kind: 'push';
+};
+/**
  * A form field as read by convertToObj: its parsed name and the values it contributes.
  * The radios of one radio group are a single entry.
  */
 export interface FieldEntry {
     /** The parsed field name. */
-    tokens: import("./utils").KeyToken[];
+    tokens: KeyToken[];
     /** The key path that identifies fields sharing a name, or null when the name has a push ([]). */
     path: string | null;
     kind: 'checkbox' | 'radio' | 'other';

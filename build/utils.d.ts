@@ -1,3 +1,4 @@
+import type { KeyToken } from './types';
 import { IFormToObjectOptions } from "./types";
 /**
  * Check for last numeric key.
@@ -46,15 +47,7 @@ export declare function forEach<T extends Element>(arr: HTMLCollectionOf<T>, cal
  * - index: a non-negative integer inside brackets, e.g. `0` in `items[0]`
  * - push:  empty brackets, e.g. `tags[]`
  */
-export type KeyToken = {
-    kind: 'key';
-    name: string;
-} | {
-    kind: 'index';
-    index: number;
-} | {
-    kind: 'push';
-};
+export type { KeyToken };
 export interface ParseFieldNameOptions {
     /** When false, a dot is an ordinary character of a key. Defaults to true. */
     dotNotation?: boolean;
