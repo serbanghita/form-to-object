@@ -435,4 +435,45 @@ test.describe('input', () => {
       expect(await convert(page, '#f')).toEqual({ a: { 0: 'x', x: 'y' } });
     });
   });
+
+  test.describe('array of objects with items[][key]', () => {
+    test('fields are grouped into rows', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input name="items[][name]" value="a"><input name="items[][qty]" value="1">
+          <input name="items[][name]" value="b"><input name="items[][qty]" value="2">
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a', qty: '1' }, { name: 'b', qty: '2' }] });
+    });
+
+    test('a key that the last row already has starts a new row', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="items[][name]" value="a"><input name="items[][name]" value="b"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a' }, { name: 'b' }] });
+    });
+
+    test('works with a dot after the push: items[].name', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input name="items[].name" value="a"><input name="items[].qty" value="1">
+          <input name="items[].name" value="b"><input name="items[].qty" value="2">
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a', qty: '1' }, { name: 'b', qty: '2' }] });
+    });
+
+    test('a row left incomplete is kept as it is', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input name="items[][name]" value="a">
+          <input name="items[][name]" value="b"><input name="items[][qty]" value="2">
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a' }, { name: 'b', qty: '2' }] });
+    });
+  });
 });

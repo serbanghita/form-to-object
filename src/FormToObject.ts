@@ -18,6 +18,7 @@ import {
   extend,
   isContainer,
   isDangerousKey,
+  getLastIntegerKey,
   getNextIntegerKey,
   getObjLength,
   KeyToken,
@@ -193,7 +194,7 @@ export class FormToObject {
   ): void {
     let container = result;
     for (let i = 0; i < tokens.length - 1; i++) {
-      container = this.descend(container, tokens[i]);
+      container = this.descend(container, tokens[i], tokens[i + 1]);
     }
 
     const last = tokens[tokens.length - 1];
@@ -211,11 +212,26 @@ export class FormToObject {
 
   /**
    * Return the container a non-final token points to, creating it when needed.
-   * A push token always starts a new element. An existing value that is not a container
-   * (e.g. a string written by a field named `a` before a field named `a[b]`) is replaced.
+   * An existing value that is not a container (e.g. a string written by a field named `a`
+   * before a field named `a[b]`) is replaced.
+   *
+   * A push token followed by a key (`items[][name]`) builds rows the way Rack does:
+   * it starts a new element only when the last element already has that key.
+   * So `items[][name]`, `items[][qty]`, `items[][name]`, `items[][qty]` gives two rows.
+   * Any other push starts a new element.
    */
-  public descend(container: NodeResult, token: KeyToken): NodeResult {
+  public descend(container: NodeResult, token: KeyToken, nextToken: KeyToken): NodeResult {
     if (token.kind === 'push') {
+      if (nextToken.kind === 'key') {
+        const lastElement = container[getLastIntegerKey(container)];
+        if (
+          isContainer(lastElement) &&
+          !Object.prototype.hasOwnProperty.call(lastElement, nextToken.name)
+        ) {
+          return lastElement as NodeResult;
+        }
+      }
+
       const next: NodeResult = Object.create(null);
       container[getNextIntegerKey(container)] = next;
       return next;
