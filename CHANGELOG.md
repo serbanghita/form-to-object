@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.0.0] - Unreleased
+## [4.0.0] - 2026-11-28
 
 Major release. The output of `formToObject()` changed in several places to match what a browser does with a form,
 and field names are parsed with one grammar. Read the migration notes before upgrading from 3.x.
