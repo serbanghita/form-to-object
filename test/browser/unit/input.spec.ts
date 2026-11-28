@@ -476,4 +476,56 @@ test.describe('input', () => {
       expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a' }, { name: 'b', qty: '2' }] });
     });
   });
+
+  test.describe('fields sharing a name', () => {
+    test('two text inputs give an array', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value="1"><input name="t" value="2"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ t: ['1', '2'] });
+    });
+
+    test('with one of them empty it is still an array', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value=""><input name="t" value="2"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ t: ['2'] });
+    });
+
+    test('with both empty the key is absent', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value=""><input name="t" value=""></form>');
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+
+    test('with both empty and includeEmptyValuedElements it is an array of empty strings', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value=""><input name="t" value=""></form>');
+
+      expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ t: ['', ''] });
+    });
+
+    test('a dotted name and its bracketed form are the same name', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a.b" value="1"><input name="a[b]" value="2"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: { b: ['1', '2'] } });
+    });
+
+    test('a text input with a unique name stays a scalar', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value="1"><input name="u" value="2"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ t: '1', u: '2' });
+    });
+  });
+
+  test.describe('conflicting key paths keep last-write-wins', () => {
+    test('a then a[b] gives the object', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a" value="1"><input name="a[b]" value="2"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: { b: '2' } });
+    });
+
+    test('a[b] then a gives the scalar', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a[b]" value="2"><input name="a" value="1"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: '1' });
+    });
+  });
 });

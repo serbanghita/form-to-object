@@ -264,4 +264,40 @@ test.describe('select', () => {
       expect(await convert(page, '#f', { includeDisabledFields: true })).toEqual({ s: 'a' });
     });
   });
+
+  test.describe('multiple select sharing its name with another field', () => {
+    const html = (selected: string) => `
+      <form id="f">
+        <input type="hidden" name="t" value="0">
+        <select name="t" multiple>
+          <option value="a" ${selected}>a</option>
+          <option value="b" ${selected}>b</option>
+        </select>
+      </form>
+    `;
+
+    test('each selected option enters the group array', async ({ page }) => {
+      await mountForm(page, html('selected'));
+
+      expect(await convert(page, '#f')).toEqual({ t: ['0', 'a', 'b'] });
+    });
+
+    test('with nothing selected only the other field is in the array', async ({ page }) => {
+      await mountForm(page, html(''));
+
+      expect(await convert(page, '#f')).toEqual({ t: ['0'] });
+    });
+
+    test('with repeatedNames last the last field with a value wins, here the select with its own array', async ({ page }) => {
+      await mountForm(page, html('selected'));
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ t: ['a', 'b'] });
+    });
+
+    test('with repeatedNames last and nothing selected the hidden value wins', async ({ page }) => {
+      await mountForm(page, html(''));
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ t: '0' });
+    });
+  });
 });

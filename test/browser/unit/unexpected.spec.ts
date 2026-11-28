@@ -11,7 +11,8 @@ test.describe('unexpected', () => {
   });
 
 
-  test('two duplicate elements should return only one key with the last value', async ({ page }) => {
+  // Requirement change (4.0.0): fields that share a name give an array (repeatedNames: 'array', the default).
+  test('two duplicate elements should return one key with both values in an array', async ({ page }) => {
     const result = await page.evaluate(() => {
       const $form = document.createElement('form');
       $form.innerHTML = `
@@ -23,7 +24,7 @@ test.describe('unexpected', () => {
       return formToObject.convertToObj();
     });
 
-    expect(result).toEqual({ text:'second' });
+    expect(result).toEqual({ text: ['first', 'second'] });
   });
 
   test('one input element without name attribute should return {}', async ({ page }) => {

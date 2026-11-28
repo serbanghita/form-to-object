@@ -6,7 +6,9 @@ test.describe('checkbox', () => {
     await mountForm(page, '');
   });
 
-  test('unchecked checkboxes, should return {}', async ({ page }) => {
+  // Requirement change (4.0.0): unchecked checkboxes are reported, so the result conveys that the user
+  // cleared them: false for a checkbox with a unique name, [] for a group and for a name with [].
+  test('unchecked checkboxes, should return false for a single one and [] for a group', async ({ page }) => {
     const result = await page.evaluate(() => {
       const $form = document.createElement('form');
       $form.innerHTML = `
@@ -21,7 +23,7 @@ test.describe('checkbox', () => {
       return formToObject.convertToObj();
     });
 
-    expect(result).toEqual({});
+    expect(result).toEqual({ single: false, many: [], more: { first: false, second: false } });
   });
 
   test('a single checkbox without value attribute, should return the default value "on" as a string.', async ({ page }) => {
@@ -168,7 +170,8 @@ test.describe('checkbox', () => {
     expect(await convert(page, '#f')).toEqual({});
   });
 
-  test('unchecked checkbox is not included with includeEmptyValuedElements', async ({ page }) => {
+  // Requirement change (4.0.0): see 'unchecked checkboxes' above. includeEmptyValuedElements does not change it.
+  test('unchecked checkboxes give false or [] also with includeEmptyValuedElements', async ({ page }) => {
     await mountForm(page, `
       <form id="f">
         <input type="checkbox" name="plain" value="1">
@@ -177,14 +180,13 @@ test.describe('checkbox', () => {
       </form>
     `);
 
-    expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({});
+    expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ plain: false, list: [], nested: { key: false } });
   });
 
   // A hidden input and a checkbox sharing a name: the idiom used to submit a value for an unchecked box.
-  // The two test.fail() cases are fixed by the repeated-names rule of the field-names-and-v4-release plan,
-  // which removes the markers.
+  // Two fields share the name, so the result is always an array (repeatedNames: 'array', the default).
   test.describe('hidden input and checkbox sharing a name', () => {
-    test.fail('hidden then checked checkbox returns both values', async ({ page }) => {
+    test('hidden then checked checkbox returns both values', async ({ page }) => {
       await mountForm(page, `
         <form id="f">
           <input type="hidden" name="agree" value="0">
@@ -195,7 +197,7 @@ test.describe('checkbox', () => {
       expect(await convert(page, '#f')).toEqual({ agree: ['0', '1'] });
     });
 
-    test.fail('checked checkbox then hidden returns both values', async ({ page }) => {
+    test('checked checkbox then hidden returns both values', async ({ page }) => {
       await mountForm(page, `
         <form id="f">
           <input type="checkbox" name="agree" value="1" checked>
@@ -206,7 +208,9 @@ test.describe('checkbox', () => {
       expect(await convert(page, '#f')).toEqual({ agree: ['1', '0'] });
     });
 
-    test('hidden then unchecked checkbox returns the hidden value', async ({ page }) => {
+    // Requirement change (4.0.0): array or scalar is decided by the number of fields with the name, not by
+    // how many have a value.
+    test('hidden then unchecked checkbox returns the hidden value in an array', async ({ page }) => {
       await mountForm(page, `
         <form id="f">
           <input type="hidden" name="agree" value="0">
@@ -214,7 +218,97 @@ test.describe('checkbox', () => {
         </form>
       `);
 
-      expect(await convert(page, '#f')).toEqual({ agree: '0' });
+      expect(await convert(page, '#f')).toEqual({ agree: ['0'] });
+    });
+  });
+
+  test.describe('checkbox groups (fields sharing a name)', () => {
+    const group = (checked: string[]) => `
+      <form id="f">
+        <input type="checkbox" name="preferences[input][devices]" value="mouse" ${checked.indexOf('mouse') !== -1 ? 'checked' : ''}>
+        <input type="checkbox" name="preferences[input][devices]" value="keyboard" ${checked.indexOf('keyboard') !== -1 ? 'checked' : ''}>
+        <input type="checkbox" name="preferences[input][devices]" value="touch" ${checked.indexOf('touch') !== -1 ? 'checked' : ''}>
+      </form>
+    `;
+
+    test('a bracketed name shared by several checkboxes gives an array of the checked values', async ({ page }) => {
+      await mountForm(page, group(['mouse', 'keyboard']));
+
+      expect(await convert(page, '#f')).toEqual({ preferences: { input: { devices: ['mouse', 'keyboard'] } } });
+    });
+
+    test('with one checked it is still an array', async ({ page }) => {
+      await mountForm(page, group(['mouse']));
+
+      expect(await convert(page, '#f')).toEqual({ preferences: { input: { devices: ['mouse'] } } });
+    });
+
+    test('with none checked it is an empty array', async ({ page }) => {
+      await mountForm(page, group([]));
+
+      expect(await convert(page, '#f')).toEqual({ preferences: { input: { devices: [] } } });
+    });
+
+    test('two unchecked checkboxes with a plain name give an empty array', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="c" value="a"><input type="checkbox" name="c" value="b"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ c: [] });
+    });
+
+    test('two unchecked disabled checkboxes are absent', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="c" value="a" disabled><input type="checkbox" name="c" value="b" disabled></form>');
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+
+    test('a disabled checkbox does not count towards the group', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="c" value="a" disabled><input type="checkbox" name="c" value="b" checked></form>');
+
+      expect(await convert(page, '#f')).toEqual({ c: 'b' });
+    });
+
+    test('a text input and an unchecked checkbox sharing a name, both without a value, are absent', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="c" value=""><input type="checkbox" name="c" value="b"></form>');
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+  });
+
+  test.describe('a single checkbox (unique name)', () => {
+    test('unchecked gives false', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="agree" value="yes"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ agree: false });
+    });
+
+    test('checked gives the content of its value attribute', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="agree" value="yes" checked></form>');
+
+      expect(await convert(page, '#f')).toEqual({ agree: 'yes' });
+    });
+
+    test('checked without a value attribute gives the browser default "on"', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="agree" checked></form>');
+
+      expect(await convert(page, '#f')).toEqual({ agree: 'on' });
+    });
+
+    test('unchecked and disabled is absent', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="agree" value="yes" disabled></form>');
+
+      expect(await convert(page, '#f')).toEqual({});
+    });
+
+    test('unchecked with a nested name gives false at that path', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="more[first]" value="1"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ more: { first: false } });
+    });
+
+    test('unchecked with a push name gives an empty array', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="list[]" value="1"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ list: [] });
     });
   });
 });

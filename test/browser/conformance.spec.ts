@@ -198,6 +198,25 @@ const cases: ConformanceCase[] = [
       <input type="checkbox" name="c" value="x">
       <input type="radio" name="r" value="y">
     </form>`,
+    // Deliberate difference from the browser: FormData has no entry for either control,
+    // the library reports them as false.
+    expected: { a: '1', c: false, r: false },
+  },
+  {
+    title: 'unchecked checkbox group',
+    html: `<form id="f">
+      <input name="a" value="1">
+      <input type="checkbox" name="c" value="x">
+      <input type="checkbox" name="c" value="y">
+    </form>`,
+    // Deliberate difference from the browser: FormData has no entry, the library reports [].
+    expected: { a: '1', c: [] },
+  },
+  {
+    title: 'repeated text name',
+    html: '<form id="f"><input name="t" value="1"><input name="t" value="2"></form>',
+    // FormData repeats the name: ["t","1"], ["t","2"]. The library returns one key with an array.
+    expected: { t: ['1', '2'] },
   },
 ];
 

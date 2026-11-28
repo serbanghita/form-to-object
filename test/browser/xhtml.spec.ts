@@ -18,6 +18,8 @@ test.describe('XHTML document', () => {
   test('converts radios, checkboxes, textarea, selects and buttons like in an HTML document', async ({ page }) => {
     expect(await convert(page, '#f')).toEqual({
       r: '2',
+      // Requirement change (4.0.0): the unchecked checkbox `c` is reported as false.
+      c: false,
       t: 'text',
       one: 'b',
       s: ['1', '2'],

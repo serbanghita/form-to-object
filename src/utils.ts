@@ -81,7 +81,8 @@ export function isDangerousKey(key: string): boolean {
 export const OPTION_KEYS: readonly (keyof IFormToObjectOptions)[] = Object.freeze([
   'includeEmptyValuedElements',
   'includeSubmitButton',
-  'includeDisabledFields'
+  'includeDisabledFields',
+  'repeatedNames'
 ] as const);
 
 /**

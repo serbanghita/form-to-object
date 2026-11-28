@@ -11,6 +11,12 @@ export interface IFormToObjectOptions {
   includeEmptyValuedElements?: boolean;
   includeSubmitButton?: boolean;
   includeDisabledFields?: boolean;
+  /**
+   * What fields that share a name produce.
+   * 'array' (default): one key with all the values, in document order.
+   * 'last': the value of the last field that has one.
+   */
+  repeatedNames?: 'array' | 'last';
 }
 
 export interface IDefine {
@@ -24,9 +30,10 @@ export interface IModule {
 
 /**
  * Represents a single form field value.
- * Can be a string, FileList (for file inputs), or an array of strings (for multi-select/checkboxes).
+ * Can be a string, FileList (for file inputs), an array of strings (for multi-select/checkboxes),
+ * or `false` for a checkbox that is not checked and for a radio group with nothing selected.
  */
-export type FormFieldValue = string | FileList | string[];
+export type FormFieldValue = string | FileList | string[] | false;
 
 /**
  * Represents a form value that can be nested.
@@ -52,3 +59,21 @@ export type NodeResult = {
  * The value returned from getNodeValues - either a valid value or false if empty/invalid.
  */
 export type NodeValueResult = string | string[] | FileList | false;
+
+/**
+ * A form field as read by convertToObj: its parsed name and the values it contributes.
+ * The radios of one radio group are a single entry.
+ */
+export interface FieldEntry {
+  /** The parsed field name. */
+  tokens: import("./utils").KeyToken[];
+  /** The key path that identifies fields sharing a name, or null when the name has a push ([]). */
+  path: string | null;
+  kind: 'checkbox' | 'radio' | 'other';
+  /** For a checkbox: it is checked. For a radio group: one option is selected. */
+  checked: boolean;
+  /** What the value handler returned; `false` when there is no value. */
+  raw: NodeValueResult;
+  /** The values the field contributes: none, one, or several for a multiple select. */
+  values: FormFieldValue[];
+}

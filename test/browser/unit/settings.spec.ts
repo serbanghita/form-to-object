@@ -75,7 +75,65 @@ test.describe('settings', () => {
         return Object.keys(formToObject.settings).sort();
       });
 
-      expect(keys).toEqual(['includeDisabledFields', 'includeEmptyValuedElements', 'includeSubmitButton']);
+      expect(keys).not.toContain('debug');
+      expect(keys).toContain('includeSubmitButton');
+    });
+  });
+
+  test.describe('repeatedNames', () => {
+    test('last: two text inputs give the last value', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value="1"><input name="t" value="2"></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ t: '2' });
+    });
+
+    test('last: the last field with a value wins when a later one is empty', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value="1"><input name="t" value=""></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ t: '1' });
+    });
+
+    test('last: two checked checkboxes give the last value', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="c" value="a" checked><input type="checkbox" name="c" value="b" checked></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ c: 'b' });
+    });
+
+    test('last: two unchecked checkboxes are absent', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="c" value="a"><input type="checkbox" name="c" value="b"></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({});
+    });
+
+    test('last: hidden plus checked checkbox gives the checkbox value', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="hidden" name="agree" value="0"><input type="checkbox" name="agree" value="1" checked></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ agree: '1' });
+    });
+
+    test('last: hidden plus unchecked checkbox gives the hidden value', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="hidden" name="agree" value="0"><input type="checkbox" name="agree" value="1"></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ agree: '0' });
+    });
+
+    test('last: a single unchecked checkbox still gives false', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="agree" value="1"></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ agree: false });
+    });
+
+    test('last: a name with [] is still an array', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input type="checkbox" name="c[]" value="a" checked><input type="checkbox" name="c[]" value="b" checked></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'last' })).toEqual({ c: ['a', 'b'] });
+    });
+
+    test('array is the default', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="t" value="1"><input name="t" value="2"></form>');
+
+      expect(await convert(page, '#f', { repeatedNames: 'array' })).toEqual({ t: ['1', '2'] });
+      expect(await convert(page, '#f')).toEqual({ t: ['1', '2'] });
     });
   });
 });

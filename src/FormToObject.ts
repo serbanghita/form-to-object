@@ -1,4 +1,4 @@
-import {HTMLFormField, IFormToObjectOptions, NodeResult, NodeValueResult, FormFieldValue, FormValue} from "./types";
+import {FieldEntry, HTMLFormField, IFormToObjectOptions, NodeResult, NodeValueResult, FormFieldValue, FormValue} from "./types";
 import {
   getAllFormElementsAsArray,
   isCheckbox,
@@ -51,7 +51,11 @@ export class FormToObject {
     /**
      * By default, we don't include key:value pair from disabled fields.
      */
-    includeDisabledFields: false
+    includeDisabledFields: false,
+    /**
+     * What fields that share a name produce: 'array' (all values) or 'last' (the last value).
+     */
+    repeatedNames: 'array'
   };
 
   constructor(selector: string | HTMLFormElement, options?: IFormToObjectOptions) {
@@ -125,50 +129,44 @@ export class FormToObject {
 
   public convertToObj(): NodeResult {
     const result: NodeResult = Object.create(null);
+    const entries = this.collectEntries();
 
-    for (let i = 0; i < this.$formElements.length; i++) {
-      const $domNode = this.$formElements[i];
+    // Fields that resolve to the same key path form a group. The number of fields in a group,
+    // not the number of values, decides between an array and a scalar.
+    const groupSizes: Record<string, number> = Object.create(null);
+    const groupSeen: Record<string, number> = Object.create(null);
+    for (let i = 0; i < entries.length; i++) {
+      const path = entries[i].path;
+      if (path !== null) {
+        groupSizes[path] = (groupSizes[path] || 0) + 1;
+      }
+    }
 
-      // Skip the element if the 'name' attribute is empty.
-      // Skip the 'disabled' elements, including the ones disabled by an ancestor <fieldset disabled>.
-      // Skip the non-selected radio and checkbox elements.
-      if (
-        !$domNode.name ||
-        $domNode.name === '' ||
-        (isDisabled($domNode) && !this.settings.includeDisabledFields) ||
-        ((isRadio($domNode) || isCheckbox($domNode)) && !isChecked($domNode as HTMLInputElement))
-      ) {
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+
+      // A name with a push ([]) has no fixed path: every field appends.
+      if (entry.path === null) {
+        this.writePushEntry(entry, result);
         continue;
       }
 
-      // Buttons are excluded here, before any value handler runs, so an excluded button
-      // can never be written as an empty string by `includeEmptyValuedElements`.
-      // Skip the buttons a browser never submits (button, reset, image).
-      // Skip the submit buttons, unless the settings ask for them.
-      if (
-        isNonSubmitButton($domNode) ||
-        (isSubmitButton($domNode) && !this.settings.includeSubmitButton)
-      ) {
+      if (groupSizes[entry.path] === 1) {
+        this.writeLeaf(entry.tokens, this.getSingleValue(entry, true), result);
         continue;
       }
 
-      // Get the final processed domNode value.
-      const domNodeValue = this.getNodeValues($domNode);
-
-      // Exclude empty valued nodes if the settings allow it.
-      // A handler returns `false` for "no value"; a checked radio or checkbox with value=""
-      // returns the empty string. Both are empty values.
-      if ((domNodeValue === false || domNodeValue === '') && !this.settings.includeEmptyValuedElements) {
-        continue;
+      // The group is written once, at the position of its last field.
+      groupSeen[entry.path] = (groupSeen[entry.path] || 0) + 1;
+      if (groupSeen[entry.path] === groupSizes[entry.path]) {
+        const members: FieldEntry[] = [];
+        for (let j = 0; j < entries.length; j++) {
+          if (entries[j].path === entry.path) {
+            members.push(entries[j]);
+          }
+        }
+        this.writeLeaf(entry.tokens, this.getGroupValue(members), result);
       }
-
-      // Extract all possible keys. A name with a dangerous key gives no tokens and is skipped.
-      const tokens = parseFieldName($domNode.name);
-      if (tokens.length === 0) {
-        continue;
-      }
-
-      this.writeValue($domNode, tokens, (domNodeValue !== false ? domNodeValue : ''), result);
     }
 
     // Objects whose keys are exactly 0..n-1 become arrays. The root always stays an object.
@@ -181,33 +179,212 @@ export class FormToObject {
   }
 
   /**
-   * Write the value of a field at the place its name tokens point to.
+   * Read the form fields into entries, in document order.
    *
-   * Every token but the last selects (or creates) a container. The last token receives the value:
-   * a push (`[]`) appends it, a key or an index assigns it.
+   * Fields that are never part of the result are left out here and do not count towards a group:
+   * fields without a name, disabled fields (unless `includeDisabledFields`), buttons a browser
+   * never submits, submit buttons (unless `includeSubmitButton`) and names with a dangerous key.
+   *
+   * The radios of one radio group become a single entry.
    */
-  public writeValue(
-    $domNode: HTMLFormField,
+  public collectEntries(): FieldEntry[] {
+    const entries: FieldEntry[] = [];
+    const radioGroups: Record<string, FieldEntry> = Object.create(null);
+
+    for (let i = 0; i < this.$formElements.length; i++) {
+      const $domNode = this.$formElements[i];
+
+      // Skip the element if the 'name' attribute is empty.
+      // Skip the 'disabled' elements, including the ones disabled by an ancestor <fieldset disabled>.
+      if (
+        !$domNode.name ||
+        $domNode.name === '' ||
+        (isDisabled($domNode) && !this.settings.includeDisabledFields)
+      ) {
+        continue;
+      }
+
+      // Skip the buttons a browser never submits (button, reset, image).
+      // Skip the submit buttons, unless the settings ask for them.
+      if (
+        isNonSubmitButton($domNode) ||
+        (isSubmitButton($domNode) && !this.settings.includeSubmitButton)
+      ) {
+        continue;
+      }
+
+      // Extract all possible keys. A name with a dangerous key gives no tokens and is skipped.
+      const tokens = parseFieldName($domNode.name);
+      if (tokens.length === 0) {
+        continue;
+      }
+
+      let hasPush = false;
+      const keys: string[] = [];
+      for (let j = 0; j < tokens.length; j++) {
+        hasPush = hasPush || tokens[j].kind === 'push';
+        keys.push(tokenKey(tokens[j]));
+      }
+
+      const isToggle = isRadio($domNode) || isCheckbox($domNode);
+      const checked = isToggle && isChecked($domNode as HTMLInputElement);
+      const raw: NodeValueResult = (isToggle && !checked) ? false : this.getNodeValues($domNode);
+
+      const entry: FieldEntry = {
+        tokens: tokens,
+        path: hasPush ? null : keys.join('\u0000'),
+        kind: isRadio($domNode) ? 'radio' : (isCheckbox($domNode) ? 'checkbox' : 'other'),
+        checked: checked,
+        raw: raw,
+        // An unchecked checkbox or radio contributes no value, also with `includeEmptyValuedElements`.
+        values: (isToggle && !checked) ? [] : this.getEntryValues(raw)
+      };
+
+      if (entry.kind === 'radio') {
+        // One entry per radio group. The selected radio, if any, provides the value.
+        const group = radioGroups[$domNode.name];
+        if (group) {
+          if (checked) {
+            group.checked = true;
+            group.raw = entry.raw;
+            group.values = entry.values;
+          }
+          continue;
+        }
+        radioGroups[$domNode.name] = entry;
+      }
+
+      entries.push(entry);
+    }
+
+    return entries;
+  }
+
+  /**
+   * The values a field contributes: none, one, or several for a multiple select.
+   * An empty value counts only with `includeEmptyValuedElements`.
+   */
+  public getEntryValues(raw: NodeValueResult): FormFieldValue[] {
+    if (Array.isArray(raw)) {
+      return raw;
+    }
+    if (raw === false || raw === '') {
+      return this.settings.includeEmptyValuedElements ? [''] : [];
+    }
+    return [raw];
+  }
+
+  /**
+   * The value of a field as it is written on its own: the only field with its name,
+   * or the winner of a group with `repeatedNames: 'last'`.
+   *
+   * Returns `undefined` when there is nothing to write.
+   *
+   * With `reportCleared`, an unchecked checkbox and a radio group with nothing selected give `false`,
+   * so the result conveys that the user cleared them. A browser submits nothing in that case.
+   */
+  public getSingleValue(entry: FieldEntry, reportCleared: boolean): FormFieldValue | undefined {
+    if (entry.kind !== 'other') {
+      if (!entry.checked) {
+        return reportCleared ? false : undefined;
+      }
+      return entry.values.length ? entry.values[0] : undefined;
+    }
+
+    // A multiple select keeps its own array, also when it is empty (`includeEmptyValuedElements`).
+    if (Array.isArray(entry.raw)) {
+      return entry.raw;
+    }
+
+    return entry.values.length ? entry.values[0] : undefined;
+  }
+
+  /**
+   * The value of a group: two or more fields that share a name.
+   *
+   * `repeatedNames: 'array'` (default): every value of every field, in document order.
+   * A group with no value is absent, except a group made only of checkboxes, which gives `[]`
+   * to convey that the user cleared all of them.
+   *
+   * `repeatedNames: 'last'`: the value of the last field that has one.
+   *
+   * Returns `undefined` when there is nothing to write.
+   */
+  public getGroupValue(members: FieldEntry[]): FormFieldValue | FormFieldValue[] | undefined {
+    if (this.settings.repeatedNames === 'last') {
+      for (let i = members.length - 1; i >= 0; i--) {
+        const value = this.getSingleValue(members[i], false);
+        if (typeof value !== 'undefined' && !(Array.isArray(value) && value.length === 0)) {
+          return value;
+        }
+      }
+      return undefined;
+    }
+
+    let values: FormFieldValue[] = [];
+    let onlyCheckboxes = true;
+    for (let i = 0; i < members.length; i++) {
+      values = values.concat(members[i].values);
+      onlyCheckboxes = onlyCheckboxes && members[i].kind === 'checkbox';
+    }
+
+    if (values.length > 0 || onlyCheckboxes) {
+      return values;
+    }
+    return undefined;
+  }
+
+  /**
+   * Write a value at the place the name tokens point to. `undefined` writes nothing.
+   */
+  public writeLeaf(
     tokens: KeyToken[],
-    value: FormFieldValue,
+    value: FormFieldValue | FormFieldValue[] | undefined,
     result: NodeResult
   ): void {
+    if (typeof value === 'undefined') {
+      return;
+    }
+
     let container = result;
     for (let i = 0; i < tokens.length - 1; i++) {
       container = this.descend(container, tokens[i], tokens[i + 1]);
     }
 
+    container[tokenKey(tokens[tokens.length - 1])] = value as FormValue;
+  }
+
+  /**
+   * Write a field whose name has a push (`[]`).
+   *
+   * When the name ends with the push (`tags[]`), each value is appended to the array.
+   * A checkbox or a radio group always creates the array, so an unchecked one gives `[]`.
+   * Other fields without a value create nothing, except a multiple select with
+   * `includeEmptyValuedElements`.
+   *
+   * When the push is inside the name (`items[][name]`), the field is written like a field
+   * with a unique name.
+   */
+  public writePushEntry(entry: FieldEntry, result: NodeResult): void {
+    const tokens = entry.tokens;
     const last = tokens[tokens.length - 1];
-    if (last.kind === 'push') {
-      // A field with several values (multiple select) appends each of them.
-      const values = Array.isArray(value) ? value : [value];
-      for (let i = 0; i < values.length; i++) {
-        container[getNextIntegerKey(container)] = values[i];
-      }
+
+    if (last.kind !== 'push') {
+      this.writeLeaf(tokens, this.getSingleValue(entry, true), result);
       return;
     }
 
-    this.processSingleLevelNode($domNode, [tokenKey(last)], value, container);
+    if (entry.values.length === 0 && entry.kind === 'other' && !Array.isArray(entry.raw)) {
+      return;
+    }
+
+    let container = result;
+    for (let i = 0; i < tokens.length - 1; i++) {
+      container = this.descend(container, tokens[i], tokens[i + 1]);
+    }
+    for (let i = 0; i < entry.values.length; i++) {
+      container[getNextIntegerKey(container)] = entry.values[i] as FormValue;
+    }
   }
 
   /**
@@ -298,58 +475,29 @@ export class FormToObject {
     );
   }
 
+  /**
+   * Assign a value to a key of the result.
+   * A multiple select with an empty string value is ignored.
+   */
   public processSingleLevelNode(
     $domNode: HTMLFormField,
     arr: string[],
     domNodeValue: FormFieldValue,
     result: NodeResult
-  ): FormFieldValue | number | void {
+  ): FormFieldValue | void {
     // Get the last remaining key.
     const key = arr[0];
     if (isDangerousKey(key)) {
       return;
     }
 
-    // Only checked radios and checkboxes reach this point (convertToObj skips the unchecked ones),
-    // and an empty value reaches it only when `includeEmptyValuedElements` is set.
-    if (isRadio($domNode)) {
-      result[key] = domNodeValue;
-      return domNodeValue;
+    // Multiple select is a special case: its value is an array, never an empty string.
+    if (isSelectMultiple($domNode) && domNodeValue === '') {
+      return;
     }
 
-    // Checkboxes are a special case.
-    // We have to grab each checked values
-    // and put them into an array.
-    if (isCheckbox($domNode)) {
-      if (this.formElementHasSiblings($domNode)) {
-        if (!result[key]) {
-          result[key] = [];
-        }
-        return (result[key] as FormFieldValue[]).push(domNodeValue);
-      } else {
-        result[key] = domNodeValue;
-      }
-    }
-
-    // Multiple select is a special case.
-    // We have to grab each selected option and put them into an array.
-    if (isSelectMultiple($domNode)) {
-      if (domNodeValue !== '') {
-        result[key] = domNodeValue;
-      } else {
-        return;
-      }
-    }
-
-    // Fallback or other cases that don't
-    // need special treatment of the value.
     result[key] = domNodeValue;
 
     return domNodeValue;
-  }
-
-  public formElementHasSiblings($domNode: HTMLFormField): boolean {
-    const name = $domNode.name;
-    return Array.prototype.filter.call(this.$formElements, (input: HTMLFormField) => input.name === name).length > 1;
   }
 }
