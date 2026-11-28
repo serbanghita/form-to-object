@@ -1,4 +1,4 @@
-import { test, expect, mountForm } from '../helpers';
+import { test, expect, mountForm, convert } from '../helpers';
 
 
 test.describe('input', () => {
@@ -109,12 +109,8 @@ test.describe('input', () => {
 
       expect(result).toEqual({
         'matrix_one': 'a',
-        'matrix_two': {
-          0: 'a',
-          1: 'b',
-          2: 'c',
-          3: 'd'
-        },
+        // Requirement change (4.0.0): a name with [] gives a real array.
+        'matrix_two': ['a', 'b', 'c', 'd'],
         'matrix_three': {
           'x': {
             'a': 'xa',
@@ -128,42 +124,12 @@ test.describe('input', () => {
           }
         },
         'matrix': {
-          'a': {
-            0: 'a0',
-            1: 'a1',
-            2: 'a2',
-            3: 'a3'
-          },
-          'b': {
-            0: 'b0',
-            1: 'b1',
-            2: 'b2',
-            3: 'b3'
-          },
-          'c': {
-            0: 'c0',
-            1: 'c1',
-            2: 'c2',
-            3: 'c3'
-          },
-          'd': {
-            0: 'd0',
-            1: 'd1',
-            2: 'd2',
-            3: 'd3'
-          }
+          'a': ['a0', 'a1', 'a2', 'a3'],
+          'b': ['b0', 'b1', 'b2', 'b3'],
+          'c': ['c0', 'c1', 'c2', 'c3'],
+          'd': ['d0', 'd1', 'd2', 'd3']
         },
-        'matrix_loose': {
-          0: {
-            0: '00'
-          },
-          1: {
-            0: '10'
-          },
-          2: {
-            0: '20'
-          }
-        }
+        'matrix_loose': [['00'], ['10'], ['20']]
       });
     });
   });
@@ -378,4 +344,95 @@ test.describe('input', () => {
     });
   });
 
+
+  test.describe('arrays for push [] and numeric indexes', () => {
+    test('tags[] on two text inputs gives an array', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="tags[]" value="a"><input name="tags[]" value="b"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ tags: ['a', 'b'] });
+    });
+
+    test('d[x][] on checkboxes gives a nested array', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <input type="checkbox" name="d[x][]" value="1" checked>
+          <input type="checkbox" name="d[x][]" value="2" checked>
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ d: { x: ['1', '2'] } });
+    });
+
+    test('d[x][] on a multiple select gives the same nested array', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <select name="d[x][]" multiple>
+            <option value="1" selected>1</option>
+            <option value="2" selected>2</option>
+          </select>
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ d: { x: ['1', '2'] } });
+    });
+
+    test('two multiple selects named multiple[] give one flat array', async ({ page }) => {
+      await mountForm(page, `
+        <form id="f">
+          <select name="multiple[]" multiple>
+            <option value="a" selected>a</option>
+            <option value="b" selected>b</option>
+          </select>
+          <select name="multiple[]" multiple>
+            <option value="c" selected>c</option>
+            <option value="d" selected>d</option>
+          </select>
+        </form>
+      `);
+
+      expect(await convert(page, '#f')).toEqual({ multiple: ['a', 'b', 'c', 'd'] });
+    });
+
+    test('items[0][name] and items[1][name] give an array of objects', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="items[0][name]" value="a"><input name="items[1][name]" value="b"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a' }, { name: 'b' }] });
+    });
+
+    test('indexed dot path items[0].name gives an array of objects', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="items[0].name" value="a"><input name="items[1].name" value="b"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ items: [{ name: 'a' }, { name: 'b' }] });
+    });
+
+    test('numeric dot segments a.0 and a.1 give an array too', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a.0" value="x"><input name="a.1" value="y"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: ['x', 'y'] });
+    });
+
+    test('indexes in any arrival order give an array: a[1] then a[0]', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a[1]" value="second"><input name="a[0]" value="first"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: ['first', 'second'] });
+    });
+
+    test('sparse indexes stay an object: a[0] with a[2]', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a[0]" value="x"><input name="a[2]" value="y"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: { 0: 'x', 2: 'y' } });
+    });
+
+    test('a single high index stays an object: price[1042]', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="price[1042]" value="9"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ price: { 1042: '9' } });
+    });
+
+    test('mixed keys stay an object: a[0] with a[x]', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a[0]" value="x"><input name="a[x]" value="y"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: { 0: 'x', x: 'y' } });
+    });
+  });
 });

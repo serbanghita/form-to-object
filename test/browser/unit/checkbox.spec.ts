@@ -110,22 +110,8 @@ test.describe('checkbox', () => {
     });
   });
 
-  test('checkboxes named checkbox[] should return an array of values, when checkBoxNameWithEmptyBracketsReturnsArray = false', async ({ page }) => {
-    const result = await page.evaluate(() => {
-      const $form = document.createElement('form');
-      $form.innerHTML = `
-          <input type="checkbox" name="checkbox[]" value="first" checked />
-          <input type="checkbox" name="checkbox[]" value="second" checked />
-      `;
-
-      const formToObject = new __fto.FormToObject($form, { checkBoxNameWithEmptyBracketsReturnsArray: false });
-      return formToObject.convertToObj();
-    });
-
-    expect(result).toEqual({
-      checkbox: {0: "first", 1: "second" }
-    });
-  });
+  // Requirement change (4.0.0): the checkBoxNameWithEmptyBracketsReturnsArray option and its test were removed.
+  // A name with [] always gives an array.
 
   test('checkboxes named checkbox[a] and checkbox[b] return an object', async ({ page }) => {
     const result = await page.evaluate(() => {

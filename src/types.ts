@@ -11,8 +11,6 @@ export interface IFormToObjectOptions {
   includeEmptyValuedElements?: boolean;
   includeSubmitButton?: boolean;
   includeDisabledFields?: boolean;
-  selectNameWithEmptyBracketsReturnsArray?: boolean;
-  checkBoxNameWithEmptyBracketsReturnsArray?: boolean;
   [key: string]: boolean | undefined;
 }
 

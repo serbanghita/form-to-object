@@ -1,4 +1,4 @@
-import {HTMLFormField, IFormToObjectOptions, NodeResult, NodeValueResult, FormFieldValue} from "./types";
+import {HTMLFormField, IFormToObjectOptions, NodeResult, NodeValueResult, FormFieldValue, FormValue} from "./types";
 import {
   getAllFormElementsAsArray,
   isCheckbox,
@@ -14,12 +14,15 @@ import {
   isTextarea
 } from "./dom";
 import {
+  convertIndexedObjectsToArrays,
   extend,
+  isContainer,
   isDangerousKey,
-  getLastIntegerKey,
   getNextIntegerKey,
   getObjLength,
-  parseFieldName
+  KeyToken,
+  parseFieldName,
+  tokenKey
 } from "./utils";
 import {
   getRadioValue,
@@ -47,29 +50,7 @@ export class FormToObject {
     /**
      * By default, we don't include key:value pair from disabled fields.
      */
-    includeDisabledFields: false,
-    /**
-     * In case of a multiple select, e.g. <select name="multiple[]" multiple>
-     * If true, we're going to mimic PHP POST payload behaviour,
-     * then the <select>'s value will be:
-     * ```
-     * {
-     *   "multiple": [111,222]
-     * }
-     * ```
-     *
-     * If false, then the <select>'s value will be:
-     *
-     * ```
-     * {
-     *    "multiple": [
-     *      0: [111, 222]
-     *    ]
-     * }
-     * ```
-     */
-    selectNameWithEmptyBracketsReturnsArray: true,
-    checkBoxNameWithEmptyBracketsReturnsArray: true
+    includeDisabledFields: false
   };
 
   constructor(selector: string | HTMLFormElement, options?: IFormToObjectOptions) {
@@ -180,40 +161,75 @@ export class FormToObject {
         continue;
       }
 
-      // Extract all possible keys
-      // The object builder below still works with string keys, where '[]' marks a push.
-      let objKeyNames = parseFieldName($domNode.name).map((token) => {
-        if (token.kind === 'key') {
-          return token.name;
-        }
-        return token.kind === 'index' ? String(token.index) : '[]';
-      });
-
-      if (objKeyNames && objKeyNames.length === 1) {
-        this.processSingleLevelNode($domNode, objKeyNames, (domNodeValue !== false ? domNodeValue : ''), result);
+      // Extract all possible keys. A name with a dangerous key gives no tokens and is skipped.
+      const tokens = parseFieldName($domNode.name);
+      if (tokens.length === 0) {
+        continue;
       }
 
-      if (objKeyNames && objKeyNames.length > 1) {
-        if (isSelectMultiple($domNode) && this.settings.selectNameWithEmptyBracketsReturnsArray) {
-          // Check for name in this format <select ---> name="multiple[]" <--- multiple />
-          // Keep the name as "multiple" so it matches the PHP style POST payload format.
-          if (objKeyNames.length === 2 && objKeyNames[1] === '[]') {
-            objKeyNames = [objKeyNames[0]];
-          }
-        }
+      this.writeValue($domNode, tokens, (domNodeValue !== false ? domNodeValue : ''), result);
+    }
 
-        // Check for name in this format <input type="checkbox" ---> name="checkbox[]" <--- />
-        if (isCheckbox($domNode) && this.settings.checkBoxNameWithEmptyBracketsReturnsArray) {
-          if (objKeyNames.length === 2 && objKeyNames[1] === '[]') {
-            objKeyNames = [objKeyNames[0]];
-          }
-        }
-
-        this.processMultiLevelNode($domNode, objKeyNames, (domNodeValue !== false ? domNodeValue : ''), result);
-      }
+    // Objects whose keys are exactly 0..n-1 become arrays. The root always stays an object.
+    const keys = Object.keys(result);
+    for (let i = 0; i < keys.length; i++) {
+      result[keys[i]] = convertIndexedObjectsToArrays(result[keys[i]]) as FormValue;
     }
 
     return result;
+  }
+
+  /**
+   * Write the value of a field at the place its name tokens point to.
+   *
+   * Every token but the last selects (or creates) a container. The last token receives the value:
+   * a push (`[]`) appends it, a key or an index assigns it.
+   */
+  public writeValue(
+    $domNode: HTMLFormField,
+    tokens: KeyToken[],
+    value: FormFieldValue,
+    result: NodeResult
+  ): void {
+    let container = result;
+    for (let i = 0; i < tokens.length - 1; i++) {
+      container = this.descend(container, tokens[i]);
+    }
+
+    const last = tokens[tokens.length - 1];
+    if (last.kind === 'push') {
+      // A field with several values (multiple select) appends each of them.
+      const values = Array.isArray(value) ? value : [value];
+      for (let i = 0; i < values.length; i++) {
+        container[getNextIntegerKey(container)] = values[i];
+      }
+      return;
+    }
+
+    this.processSingleLevelNode($domNode, [tokenKey(last)], value, container);
+  }
+
+  /**
+   * Return the container a non-final token points to, creating it when needed.
+   * A push token always starts a new element. An existing value that is not a container
+   * (e.g. a string written by a field named `a` before a field named `a[b]`) is replaced.
+   */
+  public descend(container: NodeResult, token: KeyToken): NodeResult {
+    if (token.kind === 'push') {
+      const next: NodeResult = Object.create(null);
+      container[getNextIntegerKey(container)] = next;
+      return next;
+    }
+
+    const key = tokenKey(token);
+    const existing = container[key];
+    if (isContainer(existing)) {
+      return existing as NodeResult;
+    }
+
+    const created: NodeResult = Object.create(null);
+    container[key] = created;
+    return created;
   }
 
   /**
@@ -314,58 +330,6 @@ export class FormToObject {
     result[key] = domNodeValue;
 
     return domNodeValue;
-  }
-
-  public processMultiLevelNode(
-    $domNode: HTMLFormField,
-    arr: string[],
-    value: FormFieldValue,
-    result: NodeResult
-  ): NodeResult | void {
-    const keyName = arr[0];
-    if (isDangerousKey(keyName)) {
-      return;
-    }
-
-    if (arr.length > 1) {
-      if (keyName === '[]') {
-        result[getNextIntegerKey(result)] = Object.create(null);
-        return this.processMultiLevelNode(
-          $domNode,
-          arr.slice(1),
-          value,
-          result[getLastIntegerKey(result)] as NodeResult
-        );
-      } else {
-        if (result[keyName] && getObjLength(result[keyName] as object) > 0) {
-          return this.processMultiLevelNode(
-            $domNode,
-            arr.slice(1),
-            value,
-            result[keyName] as NodeResult
-          );
-        } else {
-          if (isSelectMultiple($domNode) && arr.length >= 2 && arr[1] === '[]') {
-            result[keyName] = [];
-          } else {
-            result[keyName] = Object.create(null);
-          }
-        }
-
-        return this.processMultiLevelNode($domNode, arr.slice(1), value, result[keyName] as NodeResult);
-      }
-    }
-
-    // Last key, attach the original value.
-    if (arr.length === 1) {
-      if (keyName === '[]') {
-        result[getNextIntegerKey(result)] = value;
-        return result;
-      } else {
-        this.processSingleLevelNode($domNode, arr, value, result);
-        return result;
-      }
-    }
   }
 
   public formElementHasSiblings($domNode: HTMLFormField): boolean {

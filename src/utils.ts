@@ -226,3 +226,49 @@ function tokenizeFieldName(fieldName: string, dotNotation: boolean): KeyToken[] 
 
   return tokens;
 }
+
+/**
+ * The property name a key or index token writes to.
+ */
+export function tokenKey(token: KeyToken): string {
+  if (token.kind === 'key') {
+    return token.name;
+  }
+  return token.kind === 'index' ? String(token.index) : '[]';
+}
+
+/**
+ * Check if a value is a container created while building the result:
+ * an object without a prototype. Field values (strings, arrays, FileList) are not containers.
+ */
+export function isContainer(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === null;
+}
+
+/**
+ * Turn every container whose keys are exactly 0..n-1, in any insertion order, into an array.
+ * Any other container stays an object: sparse keys (0 and 2), a single high index (1042),
+ * or keys mixed with names (0 and "x"). An empty container becomes an empty array.
+ * Values that are not containers are returned as they are.
+ */
+export function convertIndexedObjectsToArrays(value: unknown): unknown {
+  if (!isContainer(value)) {
+    return value;
+  }
+
+  const keys = Object.keys(value);
+  for (let i = 0; i < keys.length; i++) {
+    value[keys[i]] = convertIndexedObjectsToArrays(value[keys[i]]);
+  }
+
+  const items: unknown[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    // A key such as "01" or "x" is not the canonical form of an index.
+    if (!Object.prototype.hasOwnProperty.call(value, String(i))) {
+      return value;
+    }
+    items.push(value[String(i)]);
+  }
+
+  return items;
+}
