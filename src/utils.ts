@@ -76,21 +76,31 @@ export function isDangerousKey(key: string): boolean {
 }
 
 /**
- * Simple extend of own properties.
- * Needed for our settings.
+ * The option names formToObject() accepts.
+ */
+export const OPTION_KEYS: readonly (keyof IFormToObjectOptions)[] = Object.freeze([
+  'includeEmptyValuedElements',
+  'includeSubmitButton',
+  'includeDisabledFields'
+] as const);
+
+/**
+ * Copy the known options from source to settings.
+ * Keys that are not options are ignored, so a removed option passed from plain JavaScript
+ * does nothing, and prototype pollution keys can never be copied.
+ * An option set to undefined keeps the current setting.
  *
  * @param {IFormToObjectOptions} settings
  * @param  {IFormToObjectOptions} source The object with new properties that we want to add the destination.
  * @return {IFormToObjectOptions}
  */
 export function extend(settings: IFormToObjectOptions, source: IFormToObjectOptions): IFormToObjectOptions {
-  let i: string;
-  for (i in source) {
-    if (Object.prototype.hasOwnProperty.call(source, i)) {
-      if (isDangerousKey(i)) {
-        continue;
-      }
-      settings[i] = source[i];
+  const target = settings as Record<string, unknown>;
+  const values = source as Record<string, unknown>;
+  for (let i = 0; i < OPTION_KEYS.length; i++) {
+    const key = OPTION_KEYS[i];
+    if (Object.prototype.hasOwnProperty.call(values, key) && typeof values[key] !== 'undefined') {
+      target[key] = values[key];
     }
   }
   return settings;

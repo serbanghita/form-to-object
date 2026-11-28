@@ -11,7 +11,6 @@ export interface IFormToObjectOptions {
   includeEmptyValuedElements?: boolean;
   includeSubmitButton?: boolean;
   includeDisabledFields?: boolean;
-  [key: string]: boolean | undefined;
 }
 
 export interface IDefine {

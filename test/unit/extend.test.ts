@@ -39,5 +39,17 @@ describe('extend', () => {
     expect(Object.prototype.hasOwnProperty.call(destination, 'prototype')).toBe(false);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
-});
 
+  it('when source has keys that are not options (e.g. the removed debug option) they are not copied', () => {
+    const destination = {includeDisabledFields: false} as IFormToObjectOptions;
+    const source = JSON.parse('{"debug": true, "w3cSuccessfulControlsOnly": true, "anything": "x", "includeDisabledFields": true}');
+    extend(destination, source);
+    expect(destination).toEqual({includeDisabledFields: true});
+  });
+
+  it('when source has an option set to undefined the destination keeps its value', () => {
+    const destination = {includeDisabledFields: true} as IFormToObjectOptions;
+    extend(destination, {includeDisabledFields: undefined});
+    expect(destination.includeDisabledFields).toBe(true);
+  });
+});
