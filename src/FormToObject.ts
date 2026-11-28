@@ -14,12 +14,12 @@ import {
   isTextarea
 } from "./dom";
 import {
-  convertFieldNameToArrayOfKeys,
   extend,
   isDangerousKey,
   getLastIntegerKey,
   getNextIntegerKey,
-  getObjLength
+  getObjLength,
+  parseFieldName
 } from "./utils";
 import {
   getRadioValue,
@@ -181,7 +181,13 @@ export class FormToObject {
       }
 
       // Extract all possible keys
-      let objKeyNames = convertFieldNameToArrayOfKeys($domNode.name);
+      // The object builder below still works with string keys, where '[]' marks a push.
+      let objKeyNames = parseFieldName($domNode.name).map((token) => {
+        if (token.kind === 'key') {
+          return token.name;
+        }
+        return token.kind === 'index' ? String(token.index) : '[]';
+      });
 
       if (objKeyNames && objKeyNames.length === 1) {
         this.processSingleLevelNode($domNode, objKeyNames, (domNodeValue !== false ? domNodeValue : ''), result);

@@ -101,28 +101,128 @@ export function forEach<T extends Element>(arr: HTMLCollectionOf<T>, callback: (
   return Array.prototype.forEach.call(arr, callback);
 }
 
+/**
+ * One segment of a parsed field name.
+ * - key:   a property name, e.g. `address` in `user[address]` or `user.address`
+ * - index: a non-negative integer inside brackets, e.g. `0` in `items[0]`
+ * - push:  empty brackets, e.g. `tags[]`
+ */
+export type KeyToken =
+  | { kind: 'key'; name: string }
+  | { kind: 'index'; index: number }
+  | { kind: 'push' };
 
-export function convertFieldNameToArrayOfKeys(fieldName: string): string[] {
-  let keys: string[];
+export interface ParseFieldNameOptions {
+  /** When false, a dot is an ordinary character of a key. Defaults to true. */
+  dotNotation?: boolean;
+}
 
-  // Spring MVC field styles.
-  // Test for fields containing a dot (.) name="customer.address.zipcode"
-  if (fieldName.indexOf(".") !== -1) {
-    keys = fieldName.split(".");
-  } else if (fieldName.indexOf("[") !== -1 && fieldName.indexOf("]") !== -1) {
-    // PHP style field names.
-    // Test for fields containing brackets ([]) 'fieldName[...] or fieldName[]'.
-    keys = (fieldName.match(/[^[\]]+|\[]/g) || []) as string[];
-  } else {
-    keys = [fieldName];
-  }
+const INDEX_PATTERN = /^(0|[1-9][0-9]*)$/;
 
-  for (let i = 0; i < keys.length; i++) {
-    if (isDangerousKey(keys[i])) {
+/**
+ * Parse a field name into key tokens, with one grammar for PHP style brackets
+ * (`user[address][zip]`, `tags[]`, `items[0][name]`) and Spring MVC style dots
+ * (`customer.address.zip`), in any mix (`items[0].name`):
+ *
+ *   ident ( '.' ident | '[' key? ']' )*
+ *
+ * - Quotes around a bracket key are stripped: `attrs['color']` gives the key `color`.
+ * - A dot segment is always a key, also when numeric: `a.0.b`.
+ * - A malformed name (unbalanced bracket, empty segment such as `a..b`, text right after `]`)
+ *   is one literal key.
+ * - A name with a dangerous segment (`__proto__`, `constructor`, `prototype`) gives `[]`,
+ *   so the field is skipped.
+ */
+export function parseFieldName(fieldName: string, options?: ParseFieldNameOptions): KeyToken[] {
+  const dotNotation = !options || options.dotNotation !== false;
+  const tokens = tokenizeFieldName(fieldName, dotNotation) || [{ kind: 'key', name: fieldName }];
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.kind === 'key' && isDangerousKey(token.name)) {
       return [];
     }
   }
 
-  return keys;
+  return tokens;
 }
 
+/**
+ * Returns the tokens of a well-formed field name, or null when the name is malformed.
+ */
+function tokenizeFieldName(fieldName: string, dotNotation: boolean): KeyToken[] | null {
+  const tokens: KeyToken[] = [];
+  const length = fieldName.length;
+  let position = 0;
+
+  // Reads an identifier: every character up to the next '[' (or '.' with dot notation).
+  // A stray ']' or an empty identifier makes the name malformed.
+  const readIdent = (): string | null => {
+    const start = position;
+    while (position < length) {
+      const char = fieldName.charAt(position);
+      if (char === '[' || (dotNotation && char === '.')) {
+        break;
+      }
+      if (char === ']') {
+        return null;
+      }
+      position++;
+    }
+    return position > start ? fieldName.slice(start, position) : null;
+  };
+
+  const first = readIdent();
+  if (first === null) {
+    return null;
+  }
+  tokens.push({ kind: 'key', name: first });
+
+  while (position < length) {
+    const char = fieldName.charAt(position);
+
+    if (char === '.') {
+      // Only reached with dot notation: without it readIdent consumes the dot.
+      position++;
+      const ident = readIdent();
+      if (ident === null) {
+        return null;
+      }
+      tokens.push({ kind: 'key', name: ident });
+      continue;
+    }
+
+    if (char === '[') {
+      const end = fieldName.indexOf(']', position);
+      if (end === -1) {
+        return null;
+      }
+      let key = fieldName.slice(position + 1, end);
+      if (key.indexOf('[') !== -1) {
+        return null;
+      }
+      position = end + 1;
+
+      if (key === '') {
+        tokens.push({ kind: 'push' });
+        continue;
+      }
+
+      const quote = key.charAt(0);
+      if (key.length >= 2 && (quote === '"' || quote === "'") && key.charAt(key.length - 1) === quote) {
+        key = key.slice(1, -1);
+        tokens.push({ kind: 'key', name: key });
+      } else if (INDEX_PATTERN.test(key)) {
+        tokens.push({ kind: 'index', index: parseInt(key, 10) });
+      } else {
+        tokens.push({ kind: 'key', name: key });
+      }
+      continue;
+    }
+
+    // Any other character here follows a closing bracket: malformed.
+    return null;
+  }
+
+  return tokens;
+}

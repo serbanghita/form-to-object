@@ -1,25 +1,93 @@
-import {convertFieldNameToArrayOfKeys, DANGEROUS_KEYS, isDangerousKey} from "../../src/utils";
+import {parseFieldName, KeyToken, DANGEROUS_KEYS, isDangerousKey} from "../../src/utils";
 
-describe('convertFieldNameToArrayOfKeys', () => {
+// Requirement change (4.0.0): convertFieldNameToArrayOfKeys was replaced by parseFieldName,
+// which returns typed tokens (key, index, push) and parses dots and brackets with one grammar.
+const key = (name: string): KeyToken => ({ kind: 'key', name });
+const index = (i: number): KeyToken => ({ kind: 'index', index: i });
+const push: KeyToken = { kind: 'push' };
+
+describe('parseFieldName', () => {
   it('field name is just a simple word', () => {
-    expect(convertFieldNameToArrayOfKeys('fieldName')).toEqual(['fieldName']);
+    expect(parseFieldName('fieldName')).toEqual([key('fieldName')]);
   });
 
   it('field name contains dot "."', () => {
-    expect(convertFieldNameToArrayOfKeys('a.b')).toEqual(['a', 'b']);
+    expect(parseFieldName('a.b')).toEqual([key('a'), key('b')]);
   });
 
   it('field name contains brackets "[]"', () => {
-    expect(convertFieldNameToArrayOfKeys('a[b][c][]')).toEqual(['a', 'b', 'c', '[]']);
+    expect(parseFieldName('a[b][c][]')).toEqual([key('a'), key('b'), key('c'), push]);
   });
 
   it('returns empty array when field name contains dangerous keys (__proto__, constructor, prototype)', () => {
-    expect(convertFieldNameToArrayOfKeys('__proto__')).toEqual([]);
-    expect(convertFieldNameToArrayOfKeys('user.__proto__.name')).toEqual([]);
-    expect(convertFieldNameToArrayOfKeys('user[constructor][name]')).toEqual([]);
-    expect(convertFieldNameToArrayOfKeys('user[prototype][name]')).toEqual([]);
+    expect(parseFieldName('__proto__')).toEqual([]);
+    expect(parseFieldName('user.__proto__.name')).toEqual([]);
+    expect(parseFieldName('user[constructor][name]')).toEqual([]);
+    expect(parseFieldName('user[prototype][name]')).toEqual([]);
   });
 
+  describe('one grammar for dots and brackets', () => {
+    it('indexed dot path: items[0].name', () => {
+      expect(parseFieldName('items[0].name')).toEqual([key('items'), index(0), key('name')]);
+    });
+
+    it("map key with quotes: attrs['color'] and attrs[\"color\"]", () => {
+      expect(parseFieldName("attrs['color']")).toEqual([key('attrs'), key('color')]);
+      expect(parseFieldName('attrs["color"]')).toEqual([key('attrs'), key('color')]);
+    });
+
+    it('bracket keys: user[address][zip]', () => {
+      expect(parseFieldName('user[address][zip]')).toEqual([key('user'), key('address'), key('zip')]);
+    });
+
+    it('dot path: customer.address.zip', () => {
+      expect(parseFieldName('customer.address.zip')).toEqual([key('customer'), key('address'), key('zip')]);
+    });
+
+    it('push: tags[]', () => {
+      expect(parseFieldName('tags[]')).toEqual([key('tags'), push]);
+    });
+
+    it('a dot segment is always a key, also when numeric: a.0.b', () => {
+      expect(parseFieldName('a.0.b')).toEqual([key('a'), key('0'), key('b')]);
+    });
+
+    it('a bracket segment that is a non-negative integer is an index', () => {
+      expect(parseFieldName('a[10]')).toEqual([key('a'), index(10)]);
+      expect(parseFieldName('a[01]')).toEqual([key('a'), key('01')]);
+      expect(parseFieldName('a[-1]')).toEqual([key('a'), key('-1')]);
+      expect(parseFieldName('a[1.5]')).toEqual([key('a'), key('1.5')]);
+    });
+
+    it('dots and brackets mixed in any order', () => {
+      expect(parseFieldName('a.b[c].d[]')).toEqual([key('a'), key('b'), key('c'), key('d'), push]);
+    });
+  });
+
+  describe('malformed names are one literal key', () => {
+    it('unbalanced bracket', () => {
+      expect(parseFieldName('a[b')).toEqual([key('a[b')]);
+      expect(parseFieldName('a]b')).toEqual([key('a]b')]);
+    });
+
+    it('empty segment', () => {
+      expect(parseFieldName('a..b')).toEqual([key('a..b')]);
+      expect(parseFieldName('a.')).toEqual([key('a.')]);
+      expect(parseFieldName('.a')).toEqual([key('.a')]);
+      expect(parseFieldName('[a]')).toEqual([key('[a]')]);
+    });
+
+    it('text right after a closing bracket', () => {
+      expect(parseFieldName('a[b]c')).toEqual([key('a[b]c')]);
+    });
+
+    it('a malformed name that is a dangerous key is still rejected', () => {
+      expect(parseFieldName('__proto__')).toEqual([]);
+    });
+  });
+});
+
+describe('dangerous keys', () => {
   it('DANGEROUS_KEYS is immutable and frozen at runtime', () => {
     expect(Object.isFrozen(DANGEROUS_KEYS)).toBe(true);
     expect(() => {
