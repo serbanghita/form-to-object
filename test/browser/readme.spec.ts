@@ -1,6 +1,6 @@
 import { test, expect, mountForm, convert } from './helpers';
 
-// Every example in the README "Field names" and "Checkboxes and radio buttons" sections is a case here,
+// Every example in the README "Example", "Field names" and "Checkboxes and radio buttons" sections is a case here,
 // so the documentation cannot drift from the behaviour.
 type ReadmeExample = {
   title: string;
@@ -174,7 +174,38 @@ const other: ReadmeExample[] = [
   },
 ];
 
+const example: ReadmeExample[] = [
+  {
+    title: 'settings form',
+    html: `
+      <input name="settings[player][name]" value="serbanghita">
+      <select name="settings[player][race]">
+        <option value="human">human</option>
+        <option value="orc" selected>orc</option>
+      </select>
+      <textarea name="settings[player][description]">This is a description.</textarea>
+
+      <input type="radio" name="settings[input]" value="mouse">
+      <input type="radio" name="settings[input]" value="keyboard" checked>
+      <input type="radio" name="settings[input]" value="touch">
+
+      <select name="settings[video][resolution]">
+        <option value="1280 x 720">1280 x 720</option>
+        <option value="1920 x 1080" selected>1920 x 1080</option>
+      </select>
+      <input type="checkbox" name="settings[video][vertical_sync]" checked>`,
+    expected: {
+      settings: {
+        player: { name: 'serbanghita', race: 'orc', description: 'This is a description.' },
+        input: 'keyboard',
+        video: { resolution: '1920 x 1080', vertical_sync: 'on' },
+      },
+    },
+  },
+];
+
 for (const [section, examples] of [
+  ['Example', example],
   ['Field names', fieldNames],
   ['Checkboxes and radio buttons', checkboxesAndRadios],
   ['Good to know', other],

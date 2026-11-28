@@ -3,7 +3,7 @@
   "title": "formToObject",
   "description": "Convert a HTML form to an a JavaScript plain object (multi-dimensional).",
   "version": "3.2.3",
-  "homepage": "https://github.com/serbanghita/formToObject",
+  "homepage": "https://github.com/serbanghita/form-to-object",
   "author": "Serban Ghita <serbanghita@gmail.com>",
   "main": "build/bundle/formToObject.min.js",
   "types": "build/index.d.ts",
@@ -16,7 +16,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/serbanghita/formToObject.git"
+    "url": "git+https://github.com/serbanghita/form-to-object.git"
   },
   "keywords": [
     "javascript",
@@ -26,7 +26,7 @@
     "serialize"
   ],
   "bugs": {
-    "url": "https://github.com/serbanghita/formToObject/issues"
+    "url": "https://github.com/serbanghita/form-to-object/issues"
   },
   "license": "MIT",
   "engines": {

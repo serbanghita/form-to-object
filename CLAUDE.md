@@ -94,7 +94,7 @@ src/
 
 ## Build Output
 
-- `build/bundle/formToObject.min.js` - UMD bundle (~6KB)
+- `build/bundle/formToObject.min.js` - UMD bundle (~9KB minified)
 - `build/src/*.d.ts` - TypeScript declarations
 
 ## Testing

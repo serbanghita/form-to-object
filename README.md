@@ -1,11 +1,14 @@
 # form-to-object (formToObject.js)
 > Convert **HTML forms** with all their **fields** and **values** to **multidimensional JavaScript** objects
 
-![Workflow status](https://img.shields.io/github/actions/workflow/status/serbanghita/formToObject/test.yml?style=flat-square)
-![Codecov branch](https://img.shields.io/codecov/c/gh/serbanghita/formToObject/4.x?token=BZRS4v9AWy&style=flat-square)
-![npm version](https://img.shields.io/npm/v/form_to_object?style=flat-square)
-![npm downloads](https://img.shields.io/npm/dm/form_to_object?style=flat-square)
-[![](https://data.jsdelivr.com/v1/package/npm/form_to_object/badge)](https://www.jsdelivr.com/package/npm/form_to_object)
+[![Tests](https://img.shields.io/github/actions/workflow/status/serbanghita/form-to-object/test.yml?branch=4.x&style=flat-square)](https://github.com/serbanghita/form-to-object/actions/workflows/test.yml)
+[![Coverage](https://img.shields.io/codecov/c/gh/serbanghita/form-to-object/4.x?token=BZRS4v9AWy&style=flat-square)](https://app.codecov.io/gh/serbanghita/form-to-object/tree/4.x)
+[![npm version](https://img.shields.io/npm/v/form_to_object?style=flat-square)](https://www.npmjs.com/package/form_to_object)
+[![npm downloads](https://img.shields.io/npm/dm/form_to_object?style=flat-square)](https://www.npmjs.com/package/form_to_object)
+[![jsDelivr hits](https://data.jsdelivr.com/v1/package/npm/form_to_object/badge)](https://www.jsdelivr.com/package/npm/form_to_object)
+
+Upgrading from 3.x? Version 4 changes the output in several places. Read the
+[migration notes](CHANGELOG.md#migration-from-3x) first.
 
 ## Install
 
@@ -21,39 +24,62 @@ import formToObject from 'form_to_object';
 const formToObject = require('form_to_object');
 ```
 
-As a JS script:
+As a script (UMD bundle, about 9 kB minified, 3.5 kB gzipped). It defines the global `formToObject`:
 
 ```html
-<!-- Include minified script (~6kb) -->
-<script src="build/formToObject.js"></script>
+<!-- From the npm package -->
+<script src="node_modules/form_to_object/build/bundle/formToObject.min.js"></script>
 
-<!-- jsdelivr (CDN) -->
-<script src="
-https://cdn.jsdelivr.net/npm/form_to_object@3.1.0/build/bundle/formToObject.min.js
-"></script>
+<!-- From jsDelivr (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/form_to_object@4.0.0/build/bundle/formToObject.min.js"></script>
 ```
 
 ## Example
 
-* Using a CSS selector: `formToObject('#myFormId');`
-* Using the actual DOM Node reference: `formToObject(document.getElementById('myFormId'));`
+```html
+<form id="settingsForm">
+  <input name="settings[player][name]" value="serbanghita">
+  <select name="settings[player][race]">
+    <option value="human">human</option>
+    <option value="orc" selected>orc</option>
+  </select>
+  <textarea name="settings[player][description]">This is a description.</textarea>
+
+  <input type="radio" name="settings[input]" value="mouse">
+  <input type="radio" name="settings[input]" value="keyboard" checked>
+  <input type="radio" name="settings[input]" value="touch">
+
+  <select name="settings[video][resolution]">
+    <option value="1280 x 720">1280 x 720</option>
+    <option value="1920 x 1080" selected>1920 x 1080</option>
+  </select>
+  <input type="checkbox" name="settings[video][vertical_sync]" checked>
+</form>
+```
+
+* Using a CSS selector: `formToObject('#settingsForm');`
+* Using the actual DOM Node reference: `formToObject(document.getElementById('settingsForm'));`
 
 Resulted value:
 
 ```json
 {
-  "saveSettings": "Save",
-  "name": "Serban",
-  "race": "orc",
   "settings": {
-     "input": "keyboard",
-     "video": {
-        "resolution": "1024x768",
-        "vsync": "on"
-     }
+    "player": {
+      "name": "serbanghita",
+      "race": "orc",
+      "description": "This is a description."
+    },
+    "input": "keyboard",
+    "video": {
+      "resolution": "1920 x 1080",
+      "vertical_sync": "on"
+    }
   }
 }
 ```
+
+![A form and the object that formToObject returns for it](demo.png)
 
 Good to know:
 
@@ -166,8 +192,9 @@ formToObject<MyFormData>(form);
 
 ## Browser support
 
-IE 8, Firefox 3.5, Chrome, Safari, Opera 10, every mobile browser.
+Current versions of Chrome, Edge, Firefox and Safari, on desktop and mobile. The bundle is ES2015 code, so
+Internet Explorer is not supported. The test suite runs in Chromium.
 
-## Example
+## License
 
-![](demo.png)
+[MIT](LICENSE)

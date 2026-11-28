@@ -43,6 +43,12 @@ Field names and shapes:
 - `d[x][]` on a multiple select gives `{d: {x: ["1", "2"]}}`. Before, it gave `{d: {x: [["1", "2"]]}}`.
 - Quotes in a bracket key are stripped: `attrs['color']` gives `{attrs: {color: ...}}`.
 - A malformed name (unbalanced bracket, empty segment such as `a..b`) is one literal key.
+- A multiple select that shares its name with other fields adds each selected option to the array of the group.
+- Fields that are left out (disabled fields, buttons) do not count as fields with the name: a disabled checkbox next to a checked one named `c` gives `{c: "b"}`, not `{c: ["b"]}`.
+
+TypeScript:
+- `IFormToObjectOptions` no longer accepts arbitrary keys. Passing a removed or unknown option is now a compile error; at run time it is ignored.
+- `FormFieldValue` includes `false`, so a typed result must allow `false` for a checkbox with a unique name and for a radio group.
 
 ### Added
 - `repeatedNames` option: `'array'` (default) or `'last'`
@@ -54,9 +60,13 @@ Field names and shapes:
 
 ### Changed
 - All the behaviour listed under "Migration from 3.x"
-- Options are copied by name; keys that are not options are ignored
+- Options are copied by name; keys that are not options are ignored, and an option set to `undefined` keeps its default
+- The minified bundle grew from about 6 kB to about 9 kB (3.5 kB gzipped)
+- README: new "Field names" and "Checkboxes and radio buttons" sections, a complete example, current badges, install paths and browser support
+- Repository links point to `serbanghita/form-to-object`
 - Tests that touch the DOM run in Chromium with Playwright (`test/browser/`) instead of jsdom; pure logic tests stay in Vitest
-- Coverage is collected from both test runs; `npm test` runs unit, browser and e2e tests
+- Coverage is collected from both test runs (`monocart-coverage-reports` for the browser run); `npm test` runs unit, browser and e2e tests
+- New `test:browser` script; `test:e2e` rebuilds the bundle first
 - Upgraded `eslint` to 10.15.0 and `typescript-eslint` to 8.73.0
 
 ### Removed
@@ -64,6 +74,7 @@ Field names and shapes:
 - Options `w3cSuccessfulControlsOnly` and `debug`, which did nothing
 - Looking up a form by a bare ID string
 - The fallback for browsers without `querySelectorAll`
+- The `test:integration` script; its tests moved to `test/browser/`
 - devDependencies `jsdom`, `@testing-library/jest-dom` and `@testing-library/user-event`
 
 ### Security

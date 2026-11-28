@@ -10,7 +10,7 @@
     "fields",
     "serialize"
   ],
-  "homepage": "https://github.com/serbanghita/formToObject.js",
+  "homepage": "https://github.com/serbanghita/form-to-object",
   "authors": [
     {
       "name": "Serban Ghita",
@@ -18,7 +18,7 @@
     }
   ],
   "support": {
-    "issues": "https://github.com/serbanghita/formToObject.js/issues"
+    "issues": "https://github.com/serbanghita/form-to-object/issues"
   },
   "license": "MIT"
   }
