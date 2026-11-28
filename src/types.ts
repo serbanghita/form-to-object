@@ -17,6 +17,11 @@ export interface IFormToObjectOptions {
    * 'last': the value of the last field that has one.
    */
   repeatedNames?: 'array' | 'last';
+  /**
+   * When true (default), a dot in a field name separates keys: `customer.address.zip`.
+   * When false, a dot is an ordinary character of a key. Brackets are parsed in both cases.
+   */
+  dotNotation?: boolean;
 }
 
 export interface IDefine {

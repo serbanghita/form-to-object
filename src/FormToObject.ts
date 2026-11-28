@@ -55,7 +55,11 @@ export class FormToObject {
     /**
      * What fields that share a name produce: 'array' (all values) or 'last' (the last value).
      */
-    repeatedNames: 'array'
+    repeatedNames: 'array',
+    /**
+     * A dot in a field name separates keys (Spring MVC style): name="customer.address.zip".
+     */
+    dotNotation: true
   };
 
   constructor(selector: string | HTMLFormElement, options?: IFormToObjectOptions) {
@@ -214,7 +218,7 @@ export class FormToObject {
       }
 
       // Extract all possible keys. A name with a dangerous key gives no tokens and is skipped.
-      const tokens = parseFieldName($domNode.name);
+      const tokens = parseFieldName($domNode.name, { dotNotation: this.settings.dotNotation });
       if (tokens.length === 0) {
         continue;
       }

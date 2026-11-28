@@ -87,6 +87,33 @@ describe('parseFieldName', () => {
   });
 });
 
+describe('parseFieldName with dotNotation: false', () => {
+  it('a dot is an ordinary character of a key', () => {
+    expect(parseFieldName('v1.2', {dotNotation: false})).toEqual([key('v1.2')]);
+    expect(parseFieldName('customer.address.zip', {dotNotation: false})).toEqual([key('customer.address.zip')]);
+  });
+
+  it('brackets are still parsed', () => {
+    expect(parseFieldName('v1.2[x]', {dotNotation: false})).toEqual([key('v1.2'), key('x')]);
+    expect(parseFieldName('v1.2[]', {dotNotation: false})).toEqual([key('v1.2'), push]);
+    expect(parseFieldName('a[0][b.c]', {dotNotation: false})).toEqual([key('a'), index(0), key('b.c')]);
+  });
+
+  it('a dot right after a closing bracket makes the name one literal key', () => {
+    expect(parseFieldName('a[b].c', {dotNotation: false})).toEqual([key('a[b].c')]);
+  });
+
+  it('dangerous keys are still rejected', () => {
+    expect(parseFieldName('__proto__', {dotNotation: false})).toEqual([]);
+    expect(parseFieldName('a[constructor]', {dotNotation: false})).toEqual([]);
+  });
+
+  it('dotNotation: true and no options behave the same', () => {
+    expect(parseFieldName('a.b', {dotNotation: true})).toEqual(parseFieldName('a.b'));
+    expect(parseFieldName('a.b', {})).toEqual(parseFieldName('a.b'));
+  });
+});
+
 describe('dangerous keys', () => {
   it('DANGEROUS_KEYS is immutable and frozen at runtime', () => {
     expect(Object.isFrozen(DANGEROUS_KEYS)).toBe(true);

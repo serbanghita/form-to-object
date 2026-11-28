@@ -136,4 +136,33 @@ test.describe('settings', () => {
       expect(await convert(page, '#f')).toEqual({ t: ['1', '2'] });
     });
   });
+
+  test.describe('dotNotation', () => {
+    const html = '<form id="f"><input name="v1.2" value="a"><input name="v1.3[x]" value="b"><input name="customer.address.zip" value="c"></form>';
+
+    test('by default a dot separates keys', async ({ page }) => {
+      await mountForm(page, html);
+
+      expect(await convert(page, '#f')).toEqual({
+        v1: { 2: 'a', 3: { x: 'b' } },
+        customer: { address: { zip: 'c' } },
+      });
+    });
+
+    test('when false a dot is part of the key and brackets are still parsed', async ({ page }) => {
+      await mountForm(page, html);
+
+      expect(await convert(page, '#f', { dotNotation: false })).toEqual({
+        'v1.2': 'a',
+        'v1.3': { x: 'b' },
+        'customer.address.zip': 'c',
+      });
+    });
+
+    test('when false two fields with the same dotted name are still a group', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="a.b" value="1"><input name="a.b" value="2"></form>');
+
+      expect(await convert(page, '#f', { dotNotation: false })).toEqual({ 'a.b': ['1', '2'] });
+    });
+  });
 });

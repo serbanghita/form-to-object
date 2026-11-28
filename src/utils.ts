@@ -82,7 +82,8 @@ export const OPTION_KEYS: readonly (keyof IFormToObjectOptions)[] = Object.freez
   'includeEmptyValuedElements',
   'includeSubmitButton',
   'includeDisabledFields',
-  'repeatedNames'
+  'repeatedNames',
+  'dotNotation'
 ] as const);
 
 /**
@@ -192,8 +193,7 @@ function tokenizeFieldName(fieldName: string, dotNotation: boolean): KeyToken[] 
   while (position < length) {
     const char = fieldName.charAt(position);
 
-    if (char === '.') {
-      // Only reached with dot notation: without it readIdent consumes the dot.
+    if (dotNotation && char === '.') {
       position++;
       const ident = readIdent();
       if (ident === null) {
