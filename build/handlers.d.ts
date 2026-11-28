@@ -22,14 +22,16 @@ export declare function getFileValue(inputEl: HTMLInputElement, $form: HTMLFormE
 export declare function getTextareaValue(textareaEl: HTMLTextAreaElement): NodeValueResult;
 /**
  * Get value from a single select element.
- * Returns the selected value, or the first option value if nothing is explicitly selected.
+ * Returns the selected value, or false when the selected value is empty or nothing is selected.
+ * It never falls back to the first option: that would return a value the user did not select.
  */
-export declare function getSelectSimpleValue(selectEl: HTMLSelectElement): NodeValueResult;
+export declare function getSelectSimpleValue(selectEl: HTMLSelectElement, includeDisabledFields?: boolean): NodeValueResult;
 /**
  * Get values from a multiple select element.
  * Returns an array of selected option values.
+ * Selected options that are disabled are left out, unless includeDisabledFields is true.
  */
-export declare function getSelectMultipleValue(selectEl: HTMLSelectElement, includeEmptyValuedElements: boolean): NodeValueResult;
+export declare function getSelectMultipleValue(selectEl: HTMLSelectElement, includeEmptyValuedElements: boolean, includeDisabledFields?: boolean): NodeValueResult;
 /**
  * Get value from a submit button element.
  * Returns the value or innerText if includeSubmitButton is true.
