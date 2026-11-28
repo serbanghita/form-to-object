@@ -1,4 +1,4 @@
-# form-to-object (formToObject.js)
+# form-to-object
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/serbanghita/form-to-object/test.yml?branch=4.x&style=flat-square)](https://github.com/serbanghita/form-to-object/actions/workflows/test.yml)
 [![Coverage](https://img.shields.io/codecov/c/gh/serbanghita/form-to-object/4.x?style=flat-square)](https://app.codecov.io/gh/serbanghita/form-to-object/tree/4.x)
@@ -64,7 +64,7 @@ The function returns this object:
 
 ## Documentation
 
-* The [documentation](docs/index.md) gives all the rules for field names, checkboxes, radio buttons, options and TypeScript.
+* The [documentation](https://serbanghita.github.io/form-to-object/) gives all the rules for field names, checkboxes, radio buttons, options and TypeScript.
 * The [changelog](CHANGELOG.md#migration-from-3x) gives the changes from version 3 to version 4. It is necessary to read these changes before you install version 4 in a project that uses version 3.
 * [CONTRIBUTING.md](CONTRIBUTING.md) tells you how to do the tests.
 
