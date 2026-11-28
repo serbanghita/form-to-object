@@ -48,5 +48,41 @@ test.describe('FormToObject internal methods', () => {
       expect(returnValue).toBeUndefined();
       expect(result).toEqual({});
     });
+
+    test('assigns the value to the key and returns it', async ({ page }) => {
+      const { returnValue, result } = await page.evaluate(() => {
+        const $form = document.createElement('form');
+        $form.innerHTML = '<input type="text" name="field" value="test">';
+
+        const formToObject = new __fto.FormToObject($form);
+        const result: ReturnType<typeof formToObject.convertToObj> = Object.create(null);
+        const $input = $form.querySelector('input') as HTMLInputElement;
+
+        const returnValue = formToObject.processSingleLevelNode($input, ['field'], 'test', result);
+
+        return { returnValue, result };
+      });
+
+      expect(returnValue).toBe('test');
+      expect(result).toEqual({ field: 'test' });
+    });
+
+    test('ignores a dangerous key', async ({ page }) => {
+      const { returnValue, result } = await page.evaluate(() => {
+        const $form = document.createElement('form');
+        $form.innerHTML = '<input type="text" name="field" value="test">';
+
+        const formToObject = new __fto.FormToObject($form);
+        const result: ReturnType<typeof formToObject.convertToObj> = Object.create(null);
+        const $input = $form.querySelector('input') as HTMLInputElement;
+
+        const returnValue = formToObject.processSingleLevelNode($input, ['__proto__'], 'polluted', result);
+
+        return { returnValue, keys: Object.keys(result), result };
+      });
+
+      expect(returnValue).toBeUndefined();
+      expect(result).toEqual({});
+    });
   });
 });

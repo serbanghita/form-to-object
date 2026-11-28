@@ -528,4 +528,25 @@ test.describe('input', () => {
       expect(await convert(page, '#f')).toEqual({ a: '1' });
     });
   });
+
+  test.describe('push names without a value', () => {
+    test('an empty text input named tags[] is absent', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="tags[]" value=""><input name="a" value="1"></form>');
+
+      expect(await convert(page, '#f')).toEqual({ a: '1' });
+    });
+
+    test('with includeEmptyValuedElements it gives an array with the empty string', async ({ page }) => {
+      await mountForm(page, '<form id="f"><input name="tags[]" value=""></form>');
+
+      expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ tags: [''] });
+    });
+
+    test('a multiple select named s[] with nothing selected is absent, or [] with includeEmptyValuedElements', async ({ page }) => {
+      await mountForm(page, '<form id="f"><select name="s[]" multiple><option value="a">a</option></select></form>');
+
+      expect(await convert(page, '#f')).toEqual({});
+      expect(await convert(page, '#f', { includeEmptyValuedElements: true })).toEqual({ s: [] });
+    });
+  });
 });

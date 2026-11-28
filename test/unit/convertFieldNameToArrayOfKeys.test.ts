@@ -68,6 +68,7 @@ describe('parseFieldName', () => {
     it('unbalanced bracket', () => {
       expect(parseFieldName('a[b')).toEqual([key('a[b')]);
       expect(parseFieldName('a]b')).toEqual([key('a]b')]);
+      expect(parseFieldName('a[b[c]')).toEqual([key('a[b[c]')]);
     });
 
     it('empty segment', () => {
