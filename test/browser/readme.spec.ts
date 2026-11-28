@@ -1,6 +1,6 @@
 import { test, expect, mountForm, convert } from './helpers';
 
-// Every example in the README "Example", "Field names" and "Checkboxes and radio buttons" sections is a case here,
+// Every example in README.md and in docs/index.md (the documentation page) is a case here,
 // so the documentation cannot drift from the behaviour.
 type ReadmeExample = {
   title: string;
@@ -175,6 +175,30 @@ const other: ReadmeExample[] = [
 ];
 
 const example: ReadmeExample[] = [
+  {
+    title: 'README user form',
+    html: `
+      <input name="user[name]" value="Serban">
+      <input name="user[tags][]" value="js">
+      <input name="user[tags][]" value="html">
+      <input type="checkbox" name="newsletter">`,
+    expected: { user: { name: 'Serban', tags: ['js', 'html'] }, newsletter: false },
+  },
+  {
+    title: 'same name, only the first input has a value',
+    html: '<input name="tag" value="a"><input name="tag" value="">',
+    expected: { tag: ['a'] },
+  },
+  {
+    title: 'same name, the 2 inputs are empty',
+    html: '<input name="tag" value=""><input name="tag" value="">',
+    expected: {},
+  },
+  {
+    title: 'file input in a form without multipart encoding',
+    html: '<input type="file" name="doc"><input name="a" value="1">',
+    expected: { a: '1' },
+  },
   {
     title: 'settings form',
     html: `

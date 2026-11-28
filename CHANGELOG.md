@@ -62,7 +62,7 @@ TypeScript:
 - All the behaviour listed under "Migration from 3.x"
 - Options are copied by name; keys that are not options are ignored, and an option set to `undefined` keeps its default
 - The minified bundle grew from about 6 kB to about 9 kB (3.5 kB gzipped)
-- README: new "Field names" and "Checkboxes and radio buttons" sections, a complete example, current badges, install paths and browser support
+- README is short; the full documentation is a new page, `docs/index.md`. The two follow the ASD-STE100 writing rules
 - Repository links point to `serbanghita/form-to-object`
 - Tests that touch the DOM run in Chromium with Playwright (`test/browser/`) instead of jsdom; pure logic tests stay in Vitest
 - Coverage is collected from both test runs (`monocart-coverage-reports` for the browser run); `npm test` runs unit, browser and e2e tests
