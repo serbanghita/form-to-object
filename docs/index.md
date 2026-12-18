@@ -238,7 +238,7 @@ The script is a UMD bundle of approximately 9 kB (3.5 kB with gzip). It adds the
 <script src="node_modules/form_to_object/build/bundle/formToObject.min.js"></script>
 
 <!-- From jsDelivr (CDN) -->
-<script src="https://cdn.jsdelivr.net/npm/form_to_object@4.0.0/build/bundle/formToObject.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form_to_object@4.0.1/build/bundle/formToObject.min.js"></script>
 ```
 
 The library operates in these browsers: Chrome, Edge, Firefox and Safari.

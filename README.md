@@ -30,7 +30,7 @@ Brackets and dots in the field names give objects and arrays in the result. Exam
 As an alternative, you can get the script from a CDN. The script adds the global function `formToObject`.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/form_to_object@4.0.0/build/bundle/formToObject.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form_to_object@4.0.1/build/bundle/formToObject.min.js"></script>
 ```
 
 ## Example

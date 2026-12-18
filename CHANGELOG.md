@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1] - 2026-12-18
+
+Maintenance release. The published bundle and type declarations are the same as in 4.0.0.
+
+### Changed
+- Upgraded devDependencies: `@playwright/test` 1.66.0, `vitest` and `@vitest/coverage-v8` 5.1.2, `eslint` 10.17.0, `typescript-eslint` 8.76.0, `globals` 17.15.0, `monocart-coverage-reports` 3.3.1, `@types/node` 24.19.5
+
+### Security
+- Resolved Dependabot alerts in devDependencies: `vite` 8.3.5 → 8.4.4 (critical, GHSA-p4f5-76q4-ffq7), `cross-spawn` 7.0.6 → 7.1.2 (critical and high, GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh) and `minimatch` 11.0.9 → 11.0.17 (low, GHSA-3924-r96c-gp9w)
+- Upgraded transitive `semver` to 7.8.6 (moderate, ReDoS in range parsing, GHSA-rfgr-cjwv-66j6)
+- Clean `npm audit` across all dependencies
+
 ## [4.0.0] - 2026-11-28
 
 Major release. The output of `formToObject()` changed in several places to match what a browser does with a form,
